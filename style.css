@@ -1,0 +1,16 @@
+body {
+	margin: 0;
+	font-family: sans-serif;
+}
+
+.panel {
+	min-height: 100vh;
+	display: flex;
+	flex-direction: column;
+	justify-content: center;
+	align-items: center;
+}
+
+.panel:nth-child(even) {
+	background: #eee;
+}
