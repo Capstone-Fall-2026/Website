@@ -13,6 +13,11 @@
     --pad: clamp(24px, 5vw, 72px);
     --pad-r: calc(var(--pad) + 48px);   /* keeps text clear of the side tabs */
   }
+  @font-face {
+    font-family: "TitleSans";
+    src: url("font_cap/titleflare.otf") format("opentype");
+    font-display: swap;
+  }
   * { box-sizing: border-box; }
   html { background: var(--bg); }
   body { margin: 0; font: 18px/1.6 Georgia, "Times New Roman", serif; color: var(--ink); }
@@ -34,6 +39,7 @@
   .hero { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
   .hero-title {
     position: absolute; left: var(--pad); bottom: 12vh; margin: 0; color: #2626ee;
+    font-family: "TitleSans", Georgia, serif;
     font-size: clamp(2.5rem, 7vw, 6rem); line-height: 1.05;
     z-index: 3;
   }
@@ -96,7 +102,7 @@
 
 <section class="stage">
   <img class="hero" src="images_cap/prov_holder.png" alt="">
-  <h1 class="hero-title"><span>Where do you<br>get your food?</span></h1>
+  <h1 class="hero-title"><span>WHERE DO YOU<br>GET YOUR FOOD?</span></h1>
   <span class="marker" style="left: 18%; top: 22%;" aria-hidden="true"></span>
   <span class="marker" style="left: 43%; top: 34%;" aria-hidden="true"></span>
   <span class="marker" style="left: 72%; top: 20%;" aria-hidden="true"></span>
