@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Capstone</title>
+<style>
+  :root {
+    --bg: #1c2227;
+    --p1: #e8edf0;
+    --ink: #14191c;
+    --accent: #1f5f8b;
+    --pad: clamp(24px, 5vw, 72px);
+    --pad-r: calc(var(--pad) + 48px);   /* keeps text clear of the side tabs */
+  }
+  * { box-sizing: border-box; }
+  html { background: var(--bg); }
+  body { margin: 0; font: 18px/1.6 Georgia, "Times New Roman", serif; color: var(--ink); }
+
+  /* Lenis recommended CSS */
+  html.lenis, html.lenis body { height: auto; }
+  .lenis.lenis-smooth { scroll-behavior: auto !important; }
+  .lenis.lenis-stopped { overflow: hidden; }
+
+  h2 { font-size: clamp(1.6rem, 3vw, 2.6rem); line-height: 1.1; margin: 0 0 1rem; }
+  .content { max-width: 40rem; }
+  .spacer { height: 60vh; }
+
+  /* ---------- Stage: pinned while the intro plays ---------- */
+  .stage {
+    position: relative; height: 100vh; overflow: hidden;
+    background: linear-gradient(135deg, #34505f, #1c2227); /* shows if hero.jpg is missing */
+  }
+  .hero { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .hero-title {
+    position: absolute; left: var(--pad); bottom: 12vh; margin: 0; color: #fff;
+    font-size: clamp(2.5rem, 7vw, 6rem); line-height: 1.05; text-shadow: 0 2px 24px rgba(0,0,0,.4);
+    z-index: 3;
+  }
+  .hero-title span { display: block; max-width: 10ch; }
+  .marker {
+    position: absolute; z-index: 2; width: 1rem; height: 1rem;
+    border: 2px solid #fff; border-radius: 50%; background: var(--accent);
+    box-shadow: 0 0 0 .45rem rgba(255,255,255,.18), 0 2px 12px rgba(0,0,0,.35);
+    opacity: 0; transform: scale(0);
+  }
+  .marker::after {
+    content: ''; position: absolute; inset: -.65rem; border: 1px solid rgba(255,255,255,.65);
+    border-radius: 50%;
+  }
+
+  /* Every panel is a .col: same size, same look. .main is the one that grows to full screen. */
+  .col {
+    min-width: 0; overflow: hidden; padding: 1rem;
+    background: var(--p1); border-left: 1px solid rgba(20,25,28,.14);
+  }
+  .main { position: absolute; top: 0; bottom: 0; left: 0; z-index: 1; }
+  .side { position: absolute; top: 0; bottom: 0; right: 0; z-index: 2; display: flex; }
+  .side .col { flex: 1 1 0; }
+
+  /* ---------- The active panel keeps scrolling here, after the pin releases ---------- */
+  .reading { min-height: 100vh; background: var(--p1); padding: 0 var(--pad-r) 20vh var(--pad); }
+
+  /* ---------- Side tabs: one per panel, click to make that panel take over ---------- */
+  .tabs { position: fixed; top: 0; right: 0; bottom: 0; width: 2.75rem; z-index: 30; pointer-events: none; }
+  .tab {
+    position: absolute; right: 0;
+    top: calc(50% + (var(--i) - (var(--n) - 1) / 2) * 5.5rem);
+    width: 2.75rem; height: 5rem; padding: 0;
+    border: 0; border-radius: 10px 0 0 10px;
+    background: var(--accent); color: #fff;
+    font: 600 .95rem/1 system-ui, sans-serif;
+    writing-mode: vertical-rl; cursor: pointer;
+    box-shadow: -4px 0 16px rgba(0,0,0,.18);
+    transform: translate(100%, -50%);                 /* hidden off the right edge */
+    transition: transform .4s cubic-bezier(.2,.8,.2,1) calc(var(--i) * 60ms), background .2s;
+  }
+  .tabs.ready .tab { transform: translate(0, -50%); pointer-events: auto; }
+  .tab[aria-current="true"] { background: var(--ink); cursor: default; }
+  .tab:focus-visible { outline: 3px solid #fff; outline-offset: -6px; }
+
+  /* Slides in from the right when a tab is clicked, then fades once the new panel is in place */
+  .wipe {
+    position: fixed; inset: 0; z-index: 25; visibility: hidden;
+    padding: var(--pad) var(--pad-r) 0 var(--pad); background: var(--p1);
+    box-shadow: -8px 0 32px rgba(0,0,0,.25);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .tab { transition: none; }
+    .hero-title { transform: none !important; }
+  }
+</style>
+</head>
+<body>
+
+<section class="stage">
+  <img class="hero" src="images/hero.jpg" alt="">
+  <h1 class="hero-title"><span>Providence,<br>in pieces</span></h1>
+  <span class="marker" style="left: 18%; top: 22%;" aria-hidden="true"></span>
+  <span class="marker" style="left: 43%; top: 34%;" aria-hidden="true"></span>
+  <span class="marker" style="left: 72%; top: 20%;" aria-hidden="true"></span>
+  <span class="marker" style="left: 31%; top: 67%;" aria-hidden="true"></span>
+  <span class="marker" style="left: 61%; top: 74%;" aria-hidden="true"></span>
+  <span class="marker" style="left: 85%; top: 53%;" aria-hidden="true"></span>
+  <div class="col main"></div>
+  <div class="side"></div>
+</section>
+
+<section class="reading"><div class="content" id="reading"></div></section>
+
+<nav class="tabs" id="tabs" aria-label="Panels"></nav>
+<div class="wipe" id="wipe" aria-hidden="true"></div>
+
+<!-- WRITE YOUR SIX PANELS HERE, ONCE. .head shows in the strip and at the top of the full-screen
+     panel; .body is what scrolls underneath. Add or remove <article>s to change the count. -->
+<div id="panels" hidden>
+  <article data-tab="Panel 1">
+    <div class="head"><h2>Panel 1</h2><p>Intro line for panel 1.</p></div>
+    <div class="body"><p>The rest of panel 1 goes here. It scrolls like a normal page, smoothed by Lenis.</p><div class="spacer"></div><p>More of panel 1…</p><div class="spacer"></div></div>
+  </article>
+  <article data-tab="Panel 2">
+    <div class="head"><h2>Panel 2</h2><p>Intro line for panel 2.</p></div>
+    <div class="body"><p>The rest of panel 2 goes here.</p><div class="spacer"></div><p>More of panel 2…</p><div class="spacer"></div></div>
+  </article>
+  <article data-tab="Panel 3">
+    <div class="head"><h2>Panel 3</h2><p>Intro line for panel 3.</p></div>
+    <div class="body"><p>The rest of panel 3 goes here.</p><div class="spacer"></div><p>More of panel 3…</p><div class="spacer"></div></div>
+  </article>
+  <article data-tab="Panel 4">
+    <div class="head"><h2>Panel 4</h2><p>Intro line for panel 4.</p></div>
+    <div class="body"><p>The rest of panel 4 goes here.</p><div class="spacer"></div><p>More of panel 4…</p><div class="spacer"></div></div>
+  </article>
+  <article data-tab="Panel 5">
+    <div class="head"><h2>Panel 5</h2><p>Intro line for panel 5.</p></div>
+    <div class="body"><p>The rest of panel 5 goes here.</p><div class="spacer"></div><p>More of panel 5…</p><div class="spacer"></div></div>
+  </article>
+  <article data-tab="Panel 6">
+    <div class="head"><h2>Panel 6</h2><p>Intro line for panel 6.</p></div>
+    <div class="body"><p>The rest of panel 6 goes here.</p><div class="spacer"></div><p>More of panel 6…</p><div class="spacer"></div></div>
+  </article>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/lenis@1.1.13/dist/lenis.min.js"></script>
+<script>
+  gsap.registerPlugin(ScrollTrigger);
+
+  // --- Lenis smooth scroll, driven by GSAP's ticker so both stay in sync ---
+  const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const lenis = new Lenis({ lerp: reduceMotion ? 1 : 0.1 });
+  lenis.on('scroll', ScrollTrigger.update);
+  gsap.ticker.add((time) => lenis.raf(time * 1000));
+  gsap.ticker.lagSmoothing(0);
+
+  // --- Panels: one source of truth, rendered into the strip, the full-screen view and the tabs ---
+  const data = [...document.querySelectorAll('#panels article')];
+  const n = data.length;
+  const main = document.querySelector('.main');
+  const side = document.querySelector('.side');
+  const reading = document.getElementById('reading');
+  const tabsEl = document.getElementById('tabs');
+  const wipe = document.getElementById('wipe');
+
+  main.style.width = 100 / n + '%';
+  side.style.width = 100 * (n - 1) / n + '%';
+  tabsEl.style.setProperty('--n', n);
+
+  const cols = data.slice(1).map(() => side.appendChild(Object.assign(document.createElement('div'), { className: 'col' })));
+  const tabs = data.map((d, i) => {
+    const t = document.createElement('button');
+    t.className = 'tab'; t.textContent = d.dataset.tab; t.style.setProperty('--i', i);
+    t.addEventListener('click', () => switchTo(i));
+    return tabsEl.appendChild(t);
+  });
+
+  const head = (i) => `<div class="content">${data[i].querySelector('.head').innerHTML}</div>`;
+  const body = (i) => data[i].querySelector('.body').innerHTML;
+
+  let current = 0, busy = false, ready = false;
+
+  function paint() {
+    main.innerHTML = head(current);
+    const others = data.map((_, i) => i).filter((i) => i !== current);
+    cols.forEach((c, j) => { c.innerHTML = head(others[j]); });   // strip shows the other five
+    reading.innerHTML = body(current);
+    tabs.forEach((t, i) => t.setAttribute('aria-current', String(i === current)));
+  }
+  paint();
+
+  // --- Intro sequence: image, markers, then the existing panel reveal ---
+  const pad = () => Math.min(72, Math.max(24, innerWidth * 0.05));   // same as --pad
+  const sync = (self) => { ready = self.progress === 1; tabsEl.classList.toggle('ready', ready); };
+
+  const tl = gsap.timeline({
+    defaults: { ease: 'none' },
+    scrollTrigger: {
+      trigger: '.stage', start: 'top top', end: '+=250%',
+      pin: true, scrub: 1, invalidateOnRefresh: true,
+      onUpdate: sync, onRefresh: sync   // tabs appear once the intro finishes
+    }
+  });
+
+  tl
+    .fromTo('.hero-title', { yPercent: 0, autoAlpha: 1 }, { yPercent: -180, autoAlpha: 0, duration: 1 }, 0)
+    .fromTo('.marker', { scale: 0, autoAlpha: 0 }, { scale: 1, autoAlpha: 1, duration: 0.35, stagger: 0.13 }, 0.9)
+    .to({}, { duration: 0.45 })
+    // The first panel slides up, then the other five follow one by one.
+    .fromTo('.main', { yPercent: 100 }, { yPercent: 0, duration: 1 }, '>')
+    .fromTo('.side .col', { yPercent: 100 }, { yPercent: 0, duration: 1, stagger: 0.12 }, '<0.15')
+    .to({}, { duration: 0.6 })   // hold so all six are readable side by side
+    // Step 2: the other five are pushed off to the right, the first grows to full screen
+    .to('.side', { xPercent: 100, duration: 1 }, '>')
+    .to('.main', { width: '100%', paddingLeft: pad, paddingTop: pad, paddingRight: () => pad() + 48, duration: 1 }, '<');
+
+  // --- Clicking a tab: that panel slides in and takes over, exactly like the first one did ---
+  function switchTo(i) {
+    if (!ready || busy || i === current) return;
+    busy = true;
+    wipe.innerHTML = head(i);
+    const done = () => {
+      current = i;
+      paint();
+      ScrollTrigger.refresh();                                  // new panel, new page height
+      lenis.scrollTo(tl.scrollTrigger.end, { immediate: true }); // start at the top of the new panel
+      gsap.to(wipe, { autoAlpha: 0, duration: reduceMotion ? 0 : 0.3, onComplete: () => { busy = false; } });
+    };
+    if (reduceMotion) return done();
+    gsap.fromTo(wipe, { autoAlpha: 1, xPercent: 100 }, { xPercent: 0, duration: 0.55, ease: 'power3.inOut', onComplete: done });
+  }
+</script>
+</body>
+</html>
+
