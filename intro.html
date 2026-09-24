@@ -7,8 +7,9 @@
 <style>
   :root {
     --bg: #1c2227;
-    --p1: #e8edf0;
+    --p1: #fffaee;
     --ink: #14191c;
+    --p2: #3b05ff;
     --accent: #1f5f8b;
     --pad: clamp(24px, 5vw, 72px);
     --pad-r: calc(var(--pad) + 48px);   /* keeps text clear of the side tabs */
@@ -63,7 +64,7 @@
   /* Every panel is a .col: same size, same look. .main is the one that grows to full screen. */
   .col {
     min-width: 0; overflow: hidden; padding: 1rem;
-    background: var(--p1); border-left: 1px solid rgba(20,25,28,.14);
+    background: var(--p1); border-left: 1px solid rgba(76, 71, 58, 0.14);
   }
   .main { position: absolute; top: 0; bottom: 0; left: 0; z-index: 1; }
   .side { position: absolute; top: 0; bottom: 0; right: 0; z-index: 2; display: flex; }
@@ -87,7 +88,7 @@
     transition: transform .4s cubic-bezier(.2,.8,.2,1) calc(var(--i) * 60ms), background .2s;
   }
   .tabs.ready .tab { transform: translate(0, -50%); pointer-events: auto; }
-  .tab[aria-current="true"] { background: var(--ink); cursor: default; }
+  .tab[aria-current="true"] { background: var(--accent); cursor: default; }
   .tab:focus-visible { outline: 3px solid #fff; outline-offset: -6px; }
 
   /* Slides in from the right when a tab is clicked, then fades once the new panel is in place */
@@ -96,6 +97,15 @@
     padding: var(--pad) var(--pad-r) 0 var(--pad); background: var(--p1);
     box-shadow: -8px 0 32px rgba(255, 240, 216, 0.25);
   }
+
+  /* ---------- Dish: photo stays put while callout lines draw out of it on scroll ---------- */
+  .dish { position: relative; height: 350vh; width: calc(100vw - var(--pad) - var(--pad-r)); }
+  .dish-pin { position: sticky; top: 0; height: 100vh; display: grid; place-items: center; }
+  .dish-art { width: 100%; height: 88vh; overflow: visible; }
+  .dish-art path { fill: none; stroke: var(--p2); stroke-width: 3; stroke-dasharray: 1; stroke-dashoffset: 1; }
+  .dish-art circle { fill: var(--p2); stroke: #fff; stroke-width: 3; }
+  .dish-art text { font-family: "TitleSans", system-ui; font-size: 34px; fill: var(--ink); }
+  .dish-art text.sub { font-size: 22px; fill: var(--p2); }
 
   @media (prefers-reduced-motion: reduce) {
     .tab { transition: none; }
@@ -128,7 +138,42 @@
 <div id="panels" hidden>
   <article data-tab="Angelo's">
     <div class="head"><h2>Angelo's</h2><p>Intro line for panel 1.</p></div>
-    <div class="body"><p>The rest of panel 1 goes here. It scrolls like a normal page, smoothed by Lenis.</p><div class="spacer"></div><p>More of panel 1…</p><div class="spacer"></div></div>
+    <div class="body">
+      <!-- Dish: the photo and every line live in one 1600×1000 coordinate space, so points stay on the food at any size.
+           Each .callout: circle = point on the food, path = line out to the label, text = label. -->
+      <div class="dish">
+        <div class="dish-pin">
+          <svg class="dish-art" viewBox="0 0 1600 1000" role="img" aria-label="The dish, with lines pointing to where each ingredient comes from">
+            <image href="images_cap/test_dish.png" x="425" y="0" width="750" height="1000"/>
+            <g class="callout">
+              <path pathLength="1" d="M765 450 L1000 250 H1220"/>
+              <circle cx="765" cy="450" r="9"/>
+              <text x="1235" y="250">Meat</text><text class="sub" x="1235" y="282">Farm name · Town</text>
+            </g>
+            <g class="callout">
+              <path pathLength="1" d="M925 540 L1100 480 H1220"/>
+              <circle cx="925" cy="540" r="9"/>
+              <text x="1235" y="480">Pomegranate</text><text class="sub" x="1235" y="512">Supplier · Town</text>
+            </g>
+            <g class="callout">
+              <path pathLength="1" d="M905 640 L1080 740 H1220"/>
+              <circle cx="905" cy="640" r="9"/>
+              <text x="1235" y="740">Zucchini</text><text class="sub" x="1235" y="772">Farm name · Town</text>
+            </g>
+            <g class="callout">
+              <path pathLength="1" d="M500 350 L420 280 H380"/>
+              <circle cx="500" cy="350" r="9"/>
+              <text x="365" y="280" text-anchor="end">Plate</text><text class="sub" x="365" y="312" text-anchor="end">Maker · Region</text>
+            </g>
+            <g class="callout">
+              <path pathLength="1" d="M560 700 L440 640 H380"/>
+              <circle cx="560" cy="700" r="9"/>
+              <text x="365" y="640" text-anchor="end">Yogurt</text><text class="sub" x="365" y="672" text-anchor="end">Dairy · Town</text>
+            </g>
+          </svg>
+        </div>
+      </div>
+      <p>The rest of panel 1 goes here. It scrolls like a normal page, smoothed by Lenis.</p><div class="spacer"></div><p>More of panel 1…</p><div class="spacer"></div></div>
   </article>
   <article data-tab="Asian Bakery">
     <div class="head"><h2>Asian Bakery</h2><p>Intro line for panel 2.</p></div>
@@ -225,6 +270,29 @@
     .to('.side', { xPercent: 100, duration: 1 }, '>')
     .to('.main', { width: '100%', paddingLeft: pad, paddingTop: pad, paddingRight: () => pad() + 48, duration: 1 }, '<');
 
+  // --- Dishes: the photo settles in, then each line draws out from the food and its label fades up ---
+  // Rebuilt every time a panel is painted, since the reading area's HTML is replaced.
+  let dishTimelines = [];
+  function setupDishes() {
+    dishTimelines.forEach((t) => { t.scrollTrigger.kill(); t.kill(); });
+    dishTimelines = [...reading.querySelectorAll('.dish')].map((dish) => {
+      const t = gsap.timeline({
+        defaults: { ease: 'none' },
+        scrollTrigger: { trigger: dish, start: 'top top', end: 'bottom bottom', scrub: 1 }
+      });
+      t.from(dish.querySelector('image'), { scale: 0.9, autoAlpha: 0, transformOrigin: '50% 50%', duration: 1 });
+      dish.querySelectorAll('.callout').forEach((c, i) => {
+        t.from(c.querySelector('circle'), { scale: 0, transformOrigin: '50% 50%', duration: 0.2 }, 1 + i * 0.6)
+         .to(c.querySelector('path'), { strokeDashoffset: 0, duration: 0.6 }, '>')
+         .from(c.querySelectorAll('text'), { autoAlpha: 0, y: 12, duration: 0.3, stagger: 0.08 }, '>-0.1');
+      });
+      t.to({}, { duration: 0.5 });   // hold on the finished drawing before the page moves on
+      if (reduceMotion) t.progress(1).scrollTrigger.disable(false);
+      return t;
+    });
+  }
+  setupDishes();
+
   // --- Clicking a tab: that panel slides in and takes over, exactly like the first one did ---
   function switchTo(i) {
     if (!ready || busy || i === current) return;
@@ -233,7 +301,8 @@
     const done = () => {
       current = i;
       paint();
-      ScrollTrigger.refresh();                                  // new panel, new page height
+      setupDishes();
+      ScrollTrigger.refresh();                                 // new panel, new page height
       lenis.scrollTo(tl.scrollTrigger.end, { immediate: true }); // start at the top of the new panel
       gsap.to(wipe, { autoAlpha: 0, duration: reduceMotion ? 0 : 0.3, onComplete: () => { busy = false; } });
     };

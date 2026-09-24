@@ -14,5 +14,5 @@ body {
 }
 
 .panel:nth-child(even) {
- background: #eee;
+ background: #fff3d8;
 }
