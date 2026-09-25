@@ -70,10 +70,19 @@
   .side { position: absolute; top: 0; bottom: 0; right: 0; z-index: 2; display: flex; }
   .side .col { flex: 1 1 0; }
 
-  /* ---------- The active panel keeps scrolling here, after the pin releases ---------- */
-  .reading { min-height: 100vh; background: var(--p1); padding: 0 var(--pad-r) 20vh var(--pad); }
+  /* ---------- After the pin releases, all panels scroll here one after another ---------- */
+  .reading { min-height: 100vh; background: var(--p1); }
+  .panel { position: relative; background: var(--p1); padding: 0 var(--pad-r) 20vh var(--pad); }
+  .panel-head { height: 100vh; padding-top: var(--pad); }
 
-  /* ---------- Side tabs: one per panel, click to make that panel take over ---------- */
+  /* ---------- Wipe: the next panel's head slides in over the end of the previous one ---------- */
+  .wipe {
+    position: fixed; inset: 0; z-index: 20; padding-bottom: 0; visibility: hidden;
+    border-left: 1px solid rgba(76, 71, 58, 0.14);
+    box-shadow: -12px 0 32px rgba(0,0,0,.18);
+  }
+
+  /* ---------- Side tabs: one per panel, click to scroll to that panel ---------- */
   .tabs { position: fixed; top: 0; right: 0; bottom: 0; width: 2.75rem; z-index: 30; pointer-events: none; }
   .tab {
     position: absolute; right: 0;
@@ -90,13 +99,6 @@
   .tabs.ready .tab { transform: translate(0, -50%); pointer-events: auto; }
   .tab[aria-current="true"] { background: var(--accent); cursor: default; }
   .tab:focus-visible { outline: 3px solid #fff; outline-offset: -6px; }
-
-  /* Slides in from the right when a tab is clicked, then fades once the new panel is in place */
-  .wipe {
-    position: fixed; inset: 0; z-index: 25; visibility: hidden;
-    padding: var(--pad) var(--pad-r) 0 var(--pad); background: var(--p1);
-    box-shadow: -8px 0 32px rgba(255, 240, 216, 0.25);
-  }
 
   /* ---------- Dish: photo stays put while callout lines draw out of it on scroll ---------- */
   .dish { position: relative; height: 350vh; width: calc(100vw - var(--pad) - var(--pad-r)); }
@@ -128,13 +130,13 @@
   <div class="side"></div>
 </section>
 
-<section class="reading"><div class="content" id="reading"></div></section>
+<section class="reading" id="reading"></section>
 
 <nav class="tabs" id="tabs" aria-label="Panels"></nav>
-<div class="wipe" id="wipe" aria-hidden="true"></div>
 
-<!-- WRITE YOUR SIX PANELS HERE, ONCE. .head shows in the strip and at the top of the full-screen
-     panel; .body is what scrolls underneath. Add or remove <article>s to change the count. -->
+<!-- WRITE YOUR SIX PANELS HERE, ONCE. .head shows in the strip and at the top of each panel;
+     .body is what scrolls underneath. Panels follow one another in this order.
+     Add or remove <article>s to change the count. -->
 <div id="panels" hidden>
   <article data-tab="Angelo's">
     <div class="head"><h2>Angelo's</h2><p>Intro line for panel 1.</p></div>
@@ -217,7 +219,6 @@
   const side = document.querySelector('.side');
   const reading = document.getElementById('reading');
   const tabsEl = document.getElementById('tabs');
-  const wipe = document.getElementById('wipe');
 
   main.style.width = 100 / n + '%';
   side.style.width = 100 * (n - 1) / n + '%';
@@ -234,16 +235,23 @@
   const head = (i) => `<div class="content">${data[i].querySelector('.head').innerHTML}</div>`;
   const body = (i) => data[i].querySelector('.body').innerHTML;
 
-  let current = 0, busy = false, ready = false;
+  let current = 0, ready = false;
 
-  function paint() {
-    main.innerHTML = head(current);
-    const others = data.map((_, i) => i).filter((i) => i !== current);
-    cols.forEach((c, j) => { c.innerHTML = head(others[j]); });   // strip shows the other five
-    reading.innerHTML = body(current);
-    tabs.forEach((t, i) => t.setAttribute('aria-current', String(i === current)));
+  // Strip shows every head in order; the reading area holds every panel one after another.
+  // Panel 1's head is already on screen (the full-screen .main), so it starts straight with its body.
+  main.innerHTML = head(0);
+  cols.forEach((c, j) => { c.innerHTML = head(j + 1); });
+  reading.innerHTML = data.map((_, i) =>
+    `<section class="panel" style="z-index:${i + 1}">${i ? `<div class="panel-head">${head(i)}</div>` : ''}${body(i)}</section>`
+  ).join('');
+  const panels = [...reading.querySelectorAll('.panel')];
+
+  function setCurrent(i) {
+    if (i === current) return;
+    current = i;
+    tabs.forEach((t, j) => t.setAttribute('aria-current', String(j === i)));
   }
-  paint();
+  tabs[0].setAttribute('aria-current', 'true');
 
   // --- Intro sequence: image, markers, then the existing panel reveal ---
   const pad = () => Math.min(72, Math.max(24, innerWidth * 0.05));   // same as --pad
@@ -271,43 +279,58 @@
     .to('.main', { width: '100%', paddingLeft: pad, paddingTop: pad, paddingRight: () => pad() + 48, duration: 1 }, '<');
 
   // --- Dishes: the photo settles in, then each line draws out from the food and its label fades up ---
-  // Rebuilt every time a panel is painted, since the reading area's HTML is replaced.
-  let dishTimelines = [];
-  function setupDishes() {
-    dishTimelines.forEach((t) => { t.scrollTrigger.kill(); t.kill(); });
-    dishTimelines = [...reading.querySelectorAll('.dish')].map((dish) => {
-      const t = gsap.timeline({
-        defaults: { ease: 'none' },
-        scrollTrigger: { trigger: dish, start: 'top top', end: 'bottom bottom', scrub: 1 }
-      });
-      t.from(dish.querySelector('image'), { scale: 0.9, autoAlpha: 0, transformOrigin: '50% 50%', duration: 1 });
-      dish.querySelectorAll('.callout').forEach((c, i) => {
-        t.from(c.querySelector('circle'), { scale: 0, transformOrigin: '50% 50%', duration: 0.2 }, 1 + i * 0.6)
-         .to(c.querySelector('path'), { strokeDashoffset: 0, duration: 0.6 }, '>')
-         .from(c.querySelectorAll('text'), { autoAlpha: 0, y: 12, duration: 0.3, stagger: 0.08 }, '>-0.1');
-      });
-      t.to({}, { duration: 0.5 });   // hold on the finished drawing before the page moves on
-      if (reduceMotion) t.progress(1).scrollTrigger.disable(false);
-      return t;
+  reading.querySelectorAll('.dish').forEach((dish) => {
+    const t = gsap.timeline({
+      defaults: { ease: 'none' },
+      scrollTrigger: { trigger: dish, start: 'top top', end: 'bottom bottom', scrub: 1 }
     });
-  }
-  setupDishes();
+    t.from(dish.querySelector('image'), { scale: 0.9, autoAlpha: 0, transformOrigin: '50% 50%', duration: 1 });
+    dish.querySelectorAll('.callout').forEach((c, i) => {
+      t.from(c.querySelector('circle'), { scale: 0, transformOrigin: '50% 50%', duration: 0.2 }, 1 + i * 0.6)
+       .to(c.querySelector('path'), { strokeDashoffset: 0, duration: 0.6 }, '>')
+       .from(c.querySelectorAll('text'), { autoAlpha: 0, y: 12, duration: 0.3, stagger: 0.08 }, '>-0.1');
+    });
+    t.to({}, { duration: 0.5 });   // hold on the finished drawing before the page moves on
+    if (reduceMotion) t.progress(1).scrollTrigger.disable(false);
+  });
 
-  // --- Clicking a tab: that panel slides in and takes over, exactly like the first one did ---
+  // --- Seams: when a panel ends it holds still, and the next panel's head wipes in from the right ---
+  // The previous panel pins for one screen of scrolling (no extra spacing) while the next panel rises
+  // up behind the scenes, hidden. A copy of the next head slides across on top; when it lands, the
+  // real head is sitting exactly behind it, so the copy hides and the real panel shows. Each panel
+  // stacks above the one before, because GSAP leaves an unpinned panel shifted down by one screen.
+  const seams = panels.slice(1).map((panel, j) => {
+    const wipe = document.body.appendChild(Object.assign(document.createElement('div'), {
+      className: 'panel wipe', innerHTML: `<div class="panel-head">${head(j + 1)}</div>`
+    }));
+    wipe.setAttribute('aria-hidden', 'true');
+    return gsap.fromTo(wipe, { xPercent: 100 }, {
+      xPercent: 0, ease: reduceMotion ? 'steps(1)' : 'none',
+      scrollTrigger: {
+        trigger: panels[j], start: 'bottom bottom', end: '+=100%',
+        pin: true, pinSpacing: false, scrub: true,
+        onToggle: (self) => {
+          wipe.style.visibility = self.isActive ? 'visible' : 'hidden';
+          panel.style.visibility = self.isActive ? 'hidden' : 'visible';
+        }
+      }
+    }).scrollTrigger;
+  });
+
+  // Where each panel "starts": the end of the intro for the first, the end of its wipe for the rest.
+  const panelStart = (i) => (i ? seams[i - 1].end : tl.scrollTrigger.end);
+
+  // Tabs follow the scroll: a panel becomes current once its wipe is halfway across.
+  lenis.on('scroll', ({ scroll }) => {
+    let i = 0;
+    while (i < n - 1 && scroll >= panelStart(i + 1) - innerHeight / 2) i++;
+    setCurrent(i);
+  });
+
+  // --- Clicking a tab: scroll to that panel, wiping through any in between ---
   function switchTo(i) {
-    if (!ready || busy || i === current) return;
-    busy = true;
-    wipe.innerHTML = head(i);
-    const done = () => {
-      current = i;
-      paint();
-      setupDishes();
-      ScrollTrigger.refresh();                                 // new panel, new page height
-      lenis.scrollTo(tl.scrollTrigger.end, { immediate: true }); // start at the top of the new panel
-      gsap.to(wipe, { autoAlpha: 0, duration: reduceMotion ? 0 : 0.3, onComplete: () => { busy = false; } });
-    };
-    if (reduceMotion) return done();
-    gsap.fromTo(wipe, { autoAlpha: 1, xPercent: 100 }, { xPercent: 0, duration: 0.55, ease: 'power3.inOut', onComplete: done });
+    if (!ready || i === current) return;
+    lenis.scrollTo(panelStart(i), { immediate: reduceMotion, duration: 1.2 + 0.25 * Math.abs(i - current) });
   }
 </script>
 </body>
