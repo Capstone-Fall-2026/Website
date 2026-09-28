@@ -141,36 +141,41 @@
   <article data-tab="Angelo's">
     <div class="head"><h2>Angelo's</h2><p>Intro line for panel 1.</p></div>
     <div class="body">
-      <!-- Dish: the photo and every line live in one 1600×1000 coordinate space, so points stay on the food at any size.
-           Each .callout: circle = point on the food, path = line out to the label, text = label. -->
+      <!-- Dish: the photo (x 237-1362) keeps its full size. Labels live in the ~237px margins on each side.
+           Right labels start at x=1500; left labels are right-aligned at x=100.
+           Each .callout: circle = point on the food, path = line out to the photo edge, text = label. -->
       <div class="dish">
         <div class="dish-pin">
           <svg class="dish-art" viewBox="0 0 1600 1000" role="img" aria-label="The dish, with lines pointing to where each ingredient comes from">
             <image href="images_cap/ang_dish.png" x="237.5" y="-250" width="1125" height="1500"/>
+
+            <!-- right side -->
             <g class="callout">
-              <path pathLength="1" d="M765 450 L1000 250 H1220"/>
+              <path pathLength="1" d="M765 450 L1000 250 H1488"/>
               <circle cx="765" cy="450" r="9"/>
-              <text x="1235" y="250">Meat</text><text class="sub" x="1235" y="282">Farm name · Town</text>
+              <text x="1500" y="256">French Fries</text><text class="sub" x="1500" y="276">Farm name · Town</text>
             </g>
             <g class="callout">
-              <path pathLength="1" d="M925 540 L1100 480 H1220"/>
+              <path pathLength="1" d="M925 540 L1100 480 H1488"/>
               <circle cx="925" cy="540" r="9"/>
-              <text x="1235" y="480">Pomegranate</text><text class="sub" x="1235" y="512">Supplier · Town</text>
+              <text x="1500" y="486">Pomegranate</text><text class="sub" x="1500" y="506">Supplier · Town</text>
             </g>
             <g class="callout">
-              <path pathLength="1" d="M905 640 L1080 740 H1220"/>
+              <path pathLength="1" d="M905 640 L1080 740 H1488"/>
               <circle cx="905" cy="640" r="9"/>
-              <text x="1235" y="740">Zucchini</text><text class="sub" x="1235" y="772">Farm name · Town</text>
+              <text x="1500" y="746">Meatballs</text><text class="sub" x="1500" y="766">Farm name · Town</text>
+            </g>
+
+            <!-- left side -->
+            <g class="callout">
+              <path pathLength="1" d="M400 400 L300 280 H112"/>
+              <circle cx="400" cy="400" r="9"/>
+              <text x="100" y="286" text-anchor="end">Bread</text><text class="sub" x="100" y="306" text-anchor="end">Homemade</text>
             </g>
             <g class="callout">
-              <path pathLength="1" d="M500 350 L420 280 H380"/>
-              <circle cx="500" cy="350" r="9"/>
-              <text x="365" y="280" text-anchor="end">Plate</text><text class="sub" x="365" y="312" text-anchor="end">Maker · Region</text>
-            </g>
-            <g class="callout">
-              <path pathLength="1" d="M560 700 L440 640 H380"/>
+              <path pathLength="1" d="M560 700 L420 640 H112"/>
               <circle cx="560" cy="700" r="9"/>
-              <text x="365" y="640" text-anchor="end">Yogurt</text><text class="sub" x="365" y="672" text-anchor="end">Dairy · Town</text>
+              <text x="100" y="646" text-anchor="end">Yogurt</text><text class="sub" x="100" y="666" text-anchor="end">Dairy · Town</text>
             </g>
           </svg>
         </div>
@@ -335,4 +340,3 @@
 </script>
 </body>
 </html>
-
