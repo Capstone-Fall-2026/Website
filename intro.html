@@ -282,7 +282,8 @@
     .fromTo('.hero-title', { yPercent: 0, autoAlpha: 1 }, { yPercent: -180, autoAlpha: 0, duration: 1 }, 0)
     .fromTo('.marker', { scale: 0, autoAlpha: 0 }, { scale: 1, autoAlpha: 1, duration: 0.35, stagger: 0.13 }, 0.9)
     .to({}, { duration: 0.45 })
-    // The first panel slides up, then the other five follow one by one.
+    .to('.marker', { autoAlpha: 0, duration: 0.35,})   // markers shrink away before the panels rise
+    // The first panel slides up, then the other five follow.
     .fromTo('.main', { yPercent: 100 }, { yPercent: 0, duration: 1 }, '>')
     .fromTo('.side .col', { yPercent: 100 }, { yPercent: 0, duration: 1, stagger: 0.12 }, '<0.15')
     .to({}, { duration: 0.6 })   // hold so all six are readable side by side
