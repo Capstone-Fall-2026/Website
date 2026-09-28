@@ -70,6 +70,10 @@
   .side { position: absolute; top: 0; bottom: 0; right: 0; z-index: 2; display: flex; }
   .side .col { flex: 1 1 0; }
 
+  /* Portrait in each panel's head. It's cropped to fill the box; object-position picks the point
+     that stays in view (x% y%), so set it per image to wherever the person is. */
+  .portrait { display: block; width: 100%; height: 82vh; object-fit: cover; object-position: 50% 50%; margin-top: .5rem; }
+
   /* ---------- After the pin releases, all panels scroll here one after another ---------- */
   .reading { min-height: 100vh; background: var(--p1); }
   .panel { position: relative; background: var(--p1); padding: 0 var(--pad-r) 20vh var(--pad); }
@@ -139,7 +143,10 @@
      Add or remove <article>s to change the count. -->
 <div id="panels" hidden>
   <article data-tab="Angelo's">
-    <div class="head"><h2>Angelo's</h2><p>Intro line for panel 1.</p></div>
+    <div class="head">
+      <h2>Angelo's</h2>
+      <img class="portrait" src="images_cap/juliana1.jpg" alt="Juliana" style="object-position: 55% 35%;">
+    </div>
     <div class="body">
       <!-- Dish: the photo (x 237-1362) keeps its full size. Labels live in the ~237px margins on each side.
            Right labels start at x=1500; left labels are right-aligned at x=100.
@@ -183,23 +190,23 @@
       <p>The rest of panel 1 goes here. It scrolls like a normal page, smoothed by Lenis.</p><div class="spacer"></div><p>More of panel 1…</p><div class="spacer"></div></div>
   </article>
   <article data-tab="Asian Bakery">
-    <div class="head"><h2>Asian Bakery</h2><p>Intro line for panel 2.</p></div>
+    <div class="head"><h2>Asian Bakery</p></div>
     <div class="body"><p>The rest of panel 2 goes here.</p><div class="spacer"></div><p>More of panel 2…</p><div class="spacer"></div></div>
   </article>
   <article data-tab="F&L's">
-    <div class="head"><h2>Frank & Laurie's</h2><p>Intro line for panel 3.</p></div>
+    <div class="head"><h2>Frank & Laurie's</p></div>
     <div class="body"><p>The rest of panel 3 goes here.</p><div class="spacer"></div><p>More of panel 3…</p><div class="spacer"></div></div>
   </article>
   <article data-tab="Geoff's">
-    <div class="head"><h2>Geoff's</h2><p>Intro line for panel 4.</p></div>
+    <div class="head"><h2>Geoff's</p></div>
     <div class="body"><p>The rest of panel 4 goes here.</p><div class="spacer"></div><p>More of panel 4…</p><div class="spacer"></div></div>
   </article>
   <article data-tab="Olneyville NY System">
-    <div class="head"><h2>Olneyville NY System</h2><p>Intro line for panel 5.</p></div>
+    <div class="head"><h2>Olneyville NY System</p></div>
     <div class="body"><p>The rest of panel 5 goes here.</p><div class="spacer"></div><p>More of panel 5…</p><div class="spacer"></div></div>
   </article>
   <article data-tab="Panel 6">
-    <div class="head"><h2>Panel 6</h2><p>Intro line for panel 6.</p></div>
+    <div class="head"><h2>Panel 6</p></div>
     <div class="body"><p>The rest of panel 6 goes here.</p><div class="spacer"></div><p>More of panel 6…</p><div class="spacer"></div></div>
   </article>
 </div>
