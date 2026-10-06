@@ -101,8 +101,25 @@
     transition: transform .4s cubic-bezier(.2,.8,.2,1) calc(var(--i) * 60ms), background .2s;
   }
   .tabs.ready .tab { transform: translate(0, -50%); pointer-events: auto; }
-  .tab[aria-current="true"] { background: var(--accent); cursor: default; }
+  .tab[aria-current="true"] { background: var(--accent); }
   .tab:focus-visible { outline: 3px solid #fff; outline-offset: -6px; }
+  /* Icon tab: just the plate, no tab shape. The button is the plate's oval; the clip trims the image
+     (and the clickable area) to it. trial2_icon's plate is tilted ~15°, so the image is turned upright
+     around the plate's centre (845,615 of 1303×1207 px) and shifted so that centre sits mid-button.
+     To resize, change --h only. */
+  .tab.tab-icon, .tab.tab-icon[aria-current="true"] {
+    --h: 5rem;                                   /* plate height; the plate is 880×1190 px in the image */
+    width: calc(var(--h) * 880 / 1190); height: var(--h);
+    background: none; border-radius: 0; box-shadow: none;
+    clip-path: ellipse(50% 50% at 50% 50%);
+  }
+  .tab-icon img {
+    position: absolute; max-width: none;
+    width: calc(var(--h) * 1303 / 1190); height: calc(var(--h) * 1207 / 1190);
+    left: calc(var(--h) * (440 - 845) / 1190); top: calc(var(--h) * (595 - 615) / 1190);
+    transform-origin: calc(var(--h) * 845 / 1190) calc(var(--h) * 615 / 1190);
+    transform: rotate(-15deg);
+  }
 
   /* ---------- Dish: photo stays put while callout lines draw out of it on scroll ---------- */
   .dish { position: relative; height: 350vh; width: calc(100vw - var(--pad) - var(--pad-r)); }
@@ -142,7 +159,7 @@
      .body is what scrolls underneath. Panels follow one another in this order.
      Add or remove <article>s to change the count. -->
 <div id="panels" hidden>
-  <article data-tab="Angelo's">
+  <article data-tab="Angelo's" data-tab-icon="images_cap/trial2_icon.jpg">
     <div class="head">
       <h2>Angelo's</h2>
       <img class="portrait" src="images_cap/juliana1.jpg" alt="Juliana" style="object-position: 55% 35%;">
@@ -239,7 +256,11 @@
   const cols = data.slice(1).map(() => side.appendChild(Object.assign(document.createElement('div'), { className: 'col' })));
   const tabs = data.map((d, i) => {
     const t = document.createElement('button');
-    t.className = 'tab'; t.textContent = d.dataset.tab; t.style.setProperty('--i', i);
+    t.className = 'tab'; t.style.setProperty('--i', i);
+    if (d.dataset.tabIcon) {   // icon tab: image instead of text, name kept for screen readers
+      t.classList.add('tab-icon'); t.setAttribute('aria-label', d.dataset.tab);
+      t.appendChild(Object.assign(document.createElement('img'), { src: d.dataset.tabIcon, alt: '' }));
+    } else t.textContent = d.dataset.tab;
     t.addEventListener('click', () => switchTo(i));
     return tabsEl.appendChild(t);
   });
@@ -342,7 +363,7 @@
 
   // --- Clicking a tab: scroll to that panel, wiping through any in between ---
   function switchTo(i) {
-    if (!ready || i === current) return;
+    if (!ready) return;   // clicking the current tab scrolls back to the start of its panel
     lenis.scrollTo(panelStart(i), { immediate: reduceMotion, duration: 1.2 + 0.25 * Math.abs(i - current) });
   }
 </script>
