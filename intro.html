@@ -123,16 +123,13 @@
   }
   .tab-icon[aria-current="true"] img { filter: none; }
 
-  /* ---------- Dish: photo stays put while callout lines draw out of it on scroll ---------- */
+  /* ---------- Dish: photo stays put while each label and its arrow fade in on scroll ---------- */
   .dish { position: relative; height: 350vh; width: calc(100vw - var(--pad) - var(--pad-r)); }
   .dish-pin { position: sticky; top: 0; height: 100vh; display: grid; place-items: center; }
   .dish-art { width: 100%; height: 96vh; overflow: visible; }
   .dish-art image { clip-path: inset(0 round 28px); }   /* softly rounded photo corners */
-  /* Arrows: black marker strokes. The dash is pushed just past the start so no round-cap dot shows before drawing. */
-  .dish-art path {
-    fill: none; stroke: var(--ink); stroke-width: 5; stroke-linecap: round; stroke-linejoin: round;
-    stroke-dasharray: 1 1.1; stroke-dashoffset: 1.05;
-  }
+  /* Arrows: black marker strokes */
+  .dish-art path { fill: none; stroke: var(--ink); stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; }
   .dish-art path.head { stroke-width: 5.5; }
   .dish-art text { font-family: "TitleSans", system-ui; font-size: 34px; fill: var(--ink); }
   .dish-art text.sub { font-size: 22px; fill: var(--p2); }
@@ -183,30 +180,30 @@
 
             <!-- right side -->
             <g class="callout">
-              <path class="line" pathLength="1" d="M1488 250 C1350 246 1120 232 1000 256 S800 380 765 450"/>
-              <path class="head" pathLength="1" d="M791 434 Q776 442 765 450 Q766 437 760 421"/>
+              <path class="line" d="M1488 250 C1350 246 1120 232 1000 256 S800 380 765 450"/>
+              <path class="head" d="M791 434 Q776 442 765 450 Q766 437 760 421"/>
               <text x="1500" y="256">French Fries</text><text class="sub" x="1500" y="276">Farm name · Town</text>
             </g>
             <g class="callout">
-              <path class="line" pathLength="1" d="M1488 480 C1360 474 1160 476 1100 481 S980 505 925 540"/>
-              <path class="head" pathLength="1" d="M955 540 Q938 539 925 540 Q932 529 936 513"/>
+              <path class="line" d="M1488 480 C1360 474 1160 476 1100 481 S980 505 925 540"/>
+              <path class="head" d="M955 540 Q938 539 925 540 Q932 529 936 513"/>
               <text x="1500" y="486">Pomegranate</text><text class="sub" x="1500" y="506">Supplier · Town</text>
             </g>
             <g class="callout">
-              <path class="line" pathLength="1" d="M1488 740 C1350 746 1140 746 1080 738 S960 690 905 640"/>
-              <path class="head" pathLength="1" d="M914 669 Q910 653 905 640 Q917 644 934 644"/>
+              <path class="line" d="M1488 740 C1350 746 1140 746 1080 738 S960 690 905 640"/>
+              <path class="head" d="M914 669 Q910 653 905 640 Q917 644 934 644"/>
               <text x="1500" y="746">Meatballs</text><text class="sub" x="1500" y="766">Farm name · Town</text>
             </g>
 
             <!-- left side -->
             <g class="callout">
-              <path class="line" pathLength="1" d="M112 280 C220 274 260 268 300 282 S370 340 400 400"/>
-              <path class="head" pathLength="1" d="M403 370 Q400 387 400 400 Q390 392 374 386"/>
+              <path class="line" d="M112 280 C220 274 260 268 300 282 S370 340 400 400"/>
+              <path class="head" d="M403 370 Q400 387 400 400 Q390 392 374 386"/>
               <text x="100" y="286" text-anchor="end">Bread</text><text class="sub" x="100" y="306" text-anchor="end">Homemade</text>
             </g>
             <g class="callout">
-              <path class="line" pathLength="1" d="M112 640 C220 636 370 636 420 641 S520 668 560 700"/>
-              <path class="head" pathLength="1" d="M550 671 Q554 688 560 700 Q548 696 531 698"/>
+              <path class="line" d="M112 640 C220 636 370 636 420 641 S520 668 560 700"/>
+              <path class="head" d="M550 671 Q554 688 560 700 Q548 696 531 698"/>
               <text x="100" y="646" text-anchor="end">Yogurt</text><text class="sub" x="100" y="666" text-anchor="end">Dairy · Town</text>
             </g>
           </svg>
@@ -320,7 +317,7 @@
     .to('.side', { xPercent: 100, duration: 1 }, '>')
     .to('.main', { width: '100%', paddingLeft: pad, paddingTop: pad, paddingRight: () => pad() + 48, duration: 1 }, '<');
 
-  // --- Dishes: the photo settles in, then each label fades up and its arrow draws in to the food ---
+  // --- Dishes: the photo settles in, then each label fades up together with its arrow ---
   reading.querySelectorAll('.dish').forEach((dish) => {
     const t = gsap.timeline({
       defaults: { ease: 'none' },
@@ -329,8 +326,7 @@
     t.from(dish.querySelector('image'), { scale: 0.9, autoAlpha: 0, transformOrigin: '50% 50%', duration: 1 });
     dish.querySelectorAll('.callout').forEach((c, i) => {
       t.from(c.querySelectorAll('text'), { autoAlpha: 0, y: 12, duration: 0.3, stagger: 0.08 }, 1 + i * 0.6)
-       .to(c.querySelector('.line'), { strokeDashoffset: 0, duration: 0.6 }, '>-0.1')
-       .to(c.querySelector('.head'), { strokeDashoffset: 0, duration: 0.15 }, '>');
+       .from(c.querySelectorAll('path'), { autoAlpha: 0, duration: 0.3 }, '<');   // whole arrow fades in with its label
     });
     t.to({}, { duration: 0.5 });   // hold on the finished drawing before the page moves on
     if (reduceMotion) t.progress(1).scrollTrigger.disable(false);
