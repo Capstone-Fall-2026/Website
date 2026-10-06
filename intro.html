@@ -90,7 +90,7 @@
   .tabs { position: fixed; top: 0; right: 0; bottom: 0; width: 2.75rem; z-index: 30; pointer-events: none; }
   .tab {
     position: absolute; right: 0;
-    top: calc(50% + (var(--i) - (var(--n) - 1) / 2) * 5.5rem);
+    top: calc(50% + (var(--i) - (var(--n) - 1) / 2) * 6.25rem);
     width: 2.75rem; height: 5rem; padding: 0;
     border: 0; border-radius: 10px 0 0 10px;
     background: var(--accent); color: #fff;
@@ -103,25 +103,37 @@
   .tabs.ready .tab { transform: translate(0, -50%); pointer-events: auto; }
   .tab[aria-current="true"] { background: var(--accent); }
   .tab:focus-visible { outline: 3px solid #fff; outline-offset: -6px; }
-  /* Icon tab: just the plate, no tab shape. The button is the plate's oval; the clip trims the image
-     (and the clickable area) to it. trial2_icon's plate is tilted ~15°, so the image is turned upright
-     around the plate's centre (845,615 of 1303×1207 px) and shifted so that centre sits mid-button.
-     To resize, change --h only. */
+  /* Icon tabs: just the drawing, no tab shape. Each icon gives, in its image's pixels:
+     --iw/--ih  image size,  --cx/--cy  centre of the drawing,  --bw/--bh  the drawing's size once turned upright,
+     --rot  how far to turn it upright, and --clip  its outline (which is also the clickable area).
+     The button is --h tall; to resize an icon, change --h only. */
   .tab.tab-icon, .tab.tab-icon[aria-current="true"] {
-    --h: 5rem;                                   /* plate height; the plate is 880×1190 px in the image */
-    width: calc(var(--h) * 880 / 1190); height: var(--h);
+    --h: 5.75rem;
+    right: .6rem;                                /* a little gap from the page edge */
+    width: calc(var(--h) * var(--bw) / var(--bh)); height: var(--h);
     background: none; border-radius: 0; box-shadow: none;
-    clip-path: ellipse(50% 50% at 50% 50%);
+    clip-path: var(--clip);
   }
+  .tab.tab-icon { transform: translate(calc(100% + .6rem), -50%); }   /* hidden off-screen, past the gap */
   .tab-icon img {
     position: absolute; max-width: none;
-    width: calc(var(--h) * 1303 / 1190); height: calc(var(--h) * 1207 / 1190);
-    left: calc(var(--h) * (440 - 845) / 1190); top: calc(var(--h) * (595 - 615) / 1190);
-    transform-origin: calc(var(--h) * 845 / 1190) calc(var(--h) * 615 / 1190);
-    transform: rotate(-15deg);
+    width: calc(var(--h) * var(--iw) / var(--bh)); height: calc(var(--h) * var(--ih) / var(--bh));
+    left: calc(var(--h) * (var(--bw) / 2 - var(--cx)) / var(--bh)); top: calc(var(--h) * (var(--bh) / 2 - var(--cy)) / var(--bh));
+    transform-origin: calc(var(--h) * var(--cx) / var(--bh)) calc(var(--h) * var(--cy) / var(--bh));
+    transform: rotate(var(--rot));
     filter: grayscale(1); transition: filter .3s;   /* black and white unless its panel is current */
   }
   .tab-icon[aria-current="true"] img { filter: none; }
+  /* trial2_icon: the plate is tilted ~15°, turned upright and clipped to its oval */
+  .tab-icon[aria-label="Angelo's"] {
+    --iw: 1303; --ih: 1207; --cx: 845; --cy: 615; --bw: 880; --bh: 1190; --rot: -15deg;
+    --clip: ellipse(50% 50% at 50% 50%);
+  }
+  /* sando_trial: the sandwich lies ~10° off horizontal, turned to stand vertically like the tabs */
+  .tab-icon[aria-label="Asian Bakery"] {
+    --iw: 1199; --ih: 691; --cx: 594; --cy: 345; --bw: 510; --bh: 1120; --rot: 80deg;
+    --clip: inset(0 round 50% / 25%);
+  }
 
   /* ---------- Dish: photo stays put while each label and its arrow fade in on scroll ---------- */
   .dish { position: relative; height: 350vh; width: calc(100vw - var(--pad) - var(--pad-r)); }
@@ -211,7 +223,7 @@
       </div>
       <p>The rest of panel 1 goes here. It scrolls like a normal page, smoothed by Lenis.</p><div class="spacer"></div><p>More of panel 1…</p><div class="spacer"></div></div>
   </article>
-  <article data-tab="Asian Bakery">
+  <article data-tab="Asian Bakery" data-tab-icon="images_cap/sando_trial.jpg">
     <div class="head"><h2>Asian Bakery</p></div>
     <div class="body"><p>The rest of panel 2 goes here.</p><div class="spacer"></div><p>More of panel 2…</p><div class="spacer"></div></div>
   </article>
