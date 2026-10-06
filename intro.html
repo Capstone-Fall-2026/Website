@@ -121,9 +121,9 @@
     left: calc(var(--h) * (var(--bw) / 2 - var(--cx)) / var(--bh)); top: calc(var(--h) * (var(--bh) / 2 - var(--cy)) / var(--bh));
     transform-origin: calc(var(--h) * var(--cx) / var(--bh)) calc(var(--h) * var(--cy) / var(--bh));
     transform: rotate(var(--rot));
-    filter: grayscale(1); transition: filter .3s;   /* black and white unless its panel is current */
+    opacity: .5; transition: opacity .3s;   /* half see-through unless its panel is current */
   }
-  .tab-icon[aria-current="true"] img { filter: none; }
+  .tab-icon[aria-current="true"] img { opacity: 1; }
   /* trial2_icon: the plate is tilted ~15°, turned upright and clipped to its oval */
   .tab-icon[aria-label="Angelo's"] {
     --iw: 1303; --ih: 1207; --cx: 845; --cy: 615; --bw: 880; --bh: 1190; --rot: -15deg;
