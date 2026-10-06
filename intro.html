@@ -119,14 +119,20 @@
     left: calc(var(--h) * (440 - 845) / 1190); top: calc(var(--h) * (595 - 615) / 1190);
     transform-origin: calc(var(--h) * 845 / 1190) calc(var(--h) * 615 / 1190);
     transform: rotate(-15deg);
+    filter: grayscale(1); transition: filter .3s;   /* black and white unless its panel is current */
   }
+  .tab-icon[aria-current="true"] img { filter: none; }
 
   /* ---------- Dish: photo stays put while callout lines draw out of it on scroll ---------- */
   .dish { position: relative; height: 350vh; width: calc(100vw - var(--pad) - var(--pad-r)); }
   .dish-pin { position: sticky; top: 0; height: 100vh; display: grid; place-items: center; }
   .dish-art { width: 100%; height: 96vh; overflow: visible; }
-  .dish-art path { fill: none; stroke: var(--p2); stroke-width: 3; stroke-dasharray: 1; stroke-dashoffset: 1; }
-  .dish-art circle { fill: var(--p2); stroke: #fff; stroke-width: 3; }
+  /* Arrows: black marker strokes. The dash is pushed just past the start so no round-cap dot shows before drawing. */
+  .dish-art path {
+    fill: none; stroke: var(--ink); stroke-width: 5; stroke-linecap: round; stroke-linejoin: round;
+    stroke-dasharray: 1 1.1; stroke-dashoffset: 1.05;
+  }
+  .dish-art path.head { stroke-width: 5.5; }
   .dish-art text { font-family: "TitleSans", system-ui; font-size: 34px; fill: var(--ink); }
   .dish-art text.sub { font-size: 22px; fill: var(--p2); }
 
@@ -167,38 +173,39 @@
     <div class="body">
       <!-- Dish: the photo (x 237-1362) keeps its full size. Labels live in the ~237px margins on each side.
            Right labels start at x=1500; left labels are right-aligned at x=100.
-           Each .callout: circle = point on the food, path = line out to the photo edge, text = label. -->
+           Each .callout: .line = hand-drawn arrow from beside the label in to the food, .head = its arrowhead
+           (tip on the food, at the line's end point), text = label. -->
       <div class="dish">
         <div class="dish-pin">
-          <svg class="dish-art" viewBox="0 0 1600 1000" role="img" aria-label="The dish, with lines pointing to where each ingredient comes from">
+          <svg class="dish-art" viewBox="0 0 1600 1000" role="img" aria-label="The dish, with arrows pointing to where each ingredient comes from">
             <image href="images_cap/ang_dish.png" x="237.5" y="-250" width="1125" height="1500"/>
 
             <!-- right side -->
             <g class="callout">
-              <path pathLength="1" d="M765 450 L1000 250 H1488"/>
-              <circle cx="765" cy="450" r="9"/>
+              <path class="line" pathLength="1" d="M1488 250 C1350 246 1120 232 1000 256 S800 380 765 450"/>
+              <path class="head" pathLength="1" d="M791 434 Q776 442 765 450 Q766 437 760 421"/>
               <text x="1500" y="256">French Fries</text><text class="sub" x="1500" y="276">Farm name · Town</text>
             </g>
             <g class="callout">
-              <path pathLength="1" d="M925 540 L1100 480 H1488"/>
-              <circle cx="925" cy="540" r="9"/>
+              <path class="line" pathLength="1" d="M1488 480 C1360 474 1160 476 1100 481 S980 505 925 540"/>
+              <path class="head" pathLength="1" d="M955 540 Q938 539 925 540 Q932 529 936 513"/>
               <text x="1500" y="486">Pomegranate</text><text class="sub" x="1500" y="506">Supplier · Town</text>
             </g>
             <g class="callout">
-              <path pathLength="1" d="M905 640 L1080 740 H1488"/>
-              <circle cx="905" cy="640" r="9"/>
+              <path class="line" pathLength="1" d="M1488 740 C1350 746 1140 746 1080 738 S960 690 905 640"/>
+              <path class="head" pathLength="1" d="M914 669 Q910 653 905 640 Q917 644 934 644"/>
               <text x="1500" y="746">Meatballs</text><text class="sub" x="1500" y="766">Farm name · Town</text>
             </g>
 
             <!-- left side -->
             <g class="callout">
-              <path pathLength="1" d="M400 400 L300 280 H112"/>
-              <circle cx="400" cy="400" r="9"/>
+              <path class="line" pathLength="1" d="M112 280 C220 274 260 268 300 282 S370 340 400 400"/>
+              <path class="head" pathLength="1" d="M403 370 Q400 387 400 400 Q390 392 374 386"/>
               <text x="100" y="286" text-anchor="end">Bread</text><text class="sub" x="100" y="306" text-anchor="end">Homemade</text>
             </g>
             <g class="callout">
-              <path pathLength="1" d="M560 700 L420 640 H112"/>
-              <circle cx="560" cy="700" r="9"/>
+              <path class="line" pathLength="1" d="M112 640 C220 636 370 636 420 641 S520 668 560 700"/>
+              <path class="head" pathLength="1" d="M550 671 Q554 688 560 700 Q548 696 531 698"/>
               <text x="100" y="646" text-anchor="end">Yogurt</text><text class="sub" x="100" y="666" text-anchor="end">Dairy · Town</text>
             </g>
           </svg>
@@ -312,7 +319,7 @@
     .to('.side', { xPercent: 100, duration: 1 }, '>')
     .to('.main', { width: '100%', paddingLeft: pad, paddingTop: pad, paddingRight: () => pad() + 48, duration: 1 }, '<');
 
-  // --- Dishes: the photo settles in, then each line draws out from the food and its label fades up ---
+  // --- Dishes: the photo settles in, then each label fades up and its arrow draws in to the food ---
   reading.querySelectorAll('.dish').forEach((dish) => {
     const t = gsap.timeline({
       defaults: { ease: 'none' },
@@ -320,9 +327,9 @@
     });
     t.from(dish.querySelector('image'), { scale: 0.9, autoAlpha: 0, transformOrigin: '50% 50%', duration: 1 });
     dish.querySelectorAll('.callout').forEach((c, i) => {
-      t.from(c.querySelector('circle'), { scale: 0, transformOrigin: '50% 50%', duration: 0.2 }, 1 + i * 0.6)
-       .to(c.querySelector('path'), { strokeDashoffset: 0, duration: 0.6 }, '>')
-       .from(c.querySelectorAll('text'), { autoAlpha: 0, y: 12, duration: 0.3, stagger: 0.08 }, '>-0.1');
+      t.from(c.querySelectorAll('text'), { autoAlpha: 0, y: 12, duration: 0.3, stagger: 0.08 }, 1 + i * 0.6)
+       .to(c.querySelector('.line'), { strokeDashoffset: 0, duration: 0.6 }, '>-0.1')
+       .to(c.querySelector('.head'), { strokeDashoffset: 0, duration: 0.15 }, '>');
     });
     t.to({}, { duration: 0.5 });   // hold on the finished drawing before the page moves on
     if (reduceMotion) t.progress(1).scrollTrigger.disable(false);
