@@ -9,7 +9,8 @@
     --bg: #1c2227;
     --p1: #fffaee;
     --ink: #14191c;
-    --p2: #3b05ff;
+    --p2: #370096;
+    --ink2: #370096;
     --accent: #1f5f8b;
     --pad: clamp(24px, 5vw, 72px);
     --pad-r: calc(var(--pad) + 48px);   /* keeps text clear of the side tabs */
@@ -105,7 +106,7 @@
   .tabs { position: fixed; top: 0; right: 0; bottom: 0; width: 2.75rem; z-index: 30; pointer-events: none; }
   .tab {
     position: absolute; right: 0;
-    top: calc(50% + (var(--i) - (var(--n) - 1) / 2) * 5.5rem);
+    top: calc(50% + (var(--i) - (var(--n) - 1) / 2) * 6.25rem);
     width: 2.75rem; height: 5rem; padding: 0;
     border: 0; border-radius: 10px 0 0 10px;
     background: var(--accent); color: #fff;
@@ -116,15 +117,48 @@
     transition: transform .4s cubic-bezier(.2,.8,.2,1) calc(var(--i) * 60ms), background .2s;
   }
   .tabs.ready .tab { transform: translate(0, -50%); pointer-events: auto; }
-  .tab[aria-current="true"] { background: var(--accent); cursor: default; }
+  .tab[aria-current="true"] { background: var(--accent); }
   .tab:focus-visible { outline: 3px solid #fff; outline-offset: -6px; }
+  /* Icon tabs: just the drawing, no tab shape. Each icon gives, in its image's pixels:
+     --iw/--ih  image size,  --cx/--cy  centre of the drawing,  --bw/--bh  the drawing's size once turned upright,
+     --rot  how far to turn it upright, and --clip  its outline (which is also the clickable area).
+     The button is --h tall; to resize an icon, change --h only. */
+  .tab.tab-icon, .tab.tab-icon[aria-current="true"] {
+    --h: 5.75rem;
+    right: .6rem;                                /* a little gap from the page edge */
+    width: calc(var(--h) * var(--bw) / var(--bh)); height: var(--h);
+    background: none; border-radius: 0; box-shadow: none;
+    clip-path: var(--clip);
+  }
+  .tab.tab-icon { transform: translate(calc(100% + .6rem), -50%); }   /* hidden off-screen, past the gap */
+  .tab-icon img {
+    position: absolute; max-width: none;
+    width: calc(var(--h) * var(--iw) / var(--bh)); height: calc(var(--h) * var(--ih) / var(--bh));
+    left: calc(var(--h) * (var(--bw) / 2 - var(--cx)) / var(--bh)); top: calc(var(--h) * (var(--bh) / 2 - var(--cy)) / var(--bh));
+    transform-origin: calc(var(--h) * var(--cx) / var(--bh)) calc(var(--h) * var(--cy) / var(--bh));
+    transform: rotate(var(--rot));
+    opacity: .5; transition: opacity .3s;   /* half see-through unless its panel is current */
+  }
+  .tab-icon[aria-current="true"] img { opacity: 1; }
+  /* trial2_icon: the plate is tilted ~15°, turned upright and clipped to its oval */
+  .tab-icon[aria-label="Angelo's"] {
+    --iw: 1303; --ih: 1207; --cx: 845; --cy: 615; --bw: 880; --bh: 1190; --rot: -15deg;
+    --clip: ellipse(50% 50% at 50% 50%);
+  }
+  /* sando_trial: the sandwich lies ~10° off horizontal, turned to stand vertically like the tabs */
+  .tab-icon[aria-label="Asian Bakery"] {
+    --iw: 1199; --ih: 691; --cx: 594; --cy: 345; --bw: 510; --bh: 1120; --rot: 80deg;
+    --clip: inset(0 round 50% / 25%);
+  }
 
-  /* ---------- Dish: photo stays put while callout lines draw out of it on scroll ---------- */
+  /* ---------- Dish: photo stays put while each label and its arrow fade in on scroll ---------- */
   .dish { position: relative; height: 350vh; width: calc(100vw - var(--pad) - var(--pad-r)); }
   .dish-pin { position: sticky; top: 0; height: 100vh; display: grid; place-items: center; }
   .dish-art { width: 100%; height: 96vh; overflow: visible; }
-  .dish-art path { fill: none; stroke: var(--p2); stroke-width: 3; stroke-dasharray: 1; stroke-dashoffset: 1; }
-  .dish-art circle { fill: var(--p2); stroke: #fff; stroke-width: 3; }
+  .dish-art image { clip-path: inset(0 round 28px); }   /* softly rounded photo corners */
+  /* Arrows: black marker strokes */
+  .dish-art path { fill: none; stroke: var(--ink2); stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; }
+  .dish-art path.head { stroke-width: 5.5; }
   .dish-art text { font-family: "TitleSans", system-ui; font-size: 34px; fill: var(--ink); }
   .dish-art text.sub { font-size: 22px; fill: var(--p2); }
   .meatballs-image { display: block; width: min(100%, 40rem); height: auto; }
@@ -139,7 +173,17 @@
 
 <section class="stage">
   <img class="hero" src="images_cap/prov_holder.png" alt="">
+<<<<<<< HEAD
   <h1 class="hero-title"><span>WHERE DO YOU<br>GET YOUR FOOD?</span></h1>
+=======
+  <h1 class="hero-title"><span>WHERE DOES YOUR<br>FOOD COME FROM?</span></h1>
+  <span class="marker" style="left: 18%; top: 22%;" aria-hidden="true"></span>
+  <span class="marker" style="left: 43%; top: 34%;" aria-hidden="true"></span>
+  <span class="marker" style="left: 72%; top: 20%;" aria-hidden="true"></span>
+  <span class="marker" style="left: 31%; top: 67%;" aria-hidden="true"></span>
+  <span class="marker" style="left: 61%; top: 74%;" aria-hidden="true"></span>
+  <span class="marker" style="left: 85%; top: 53%;" aria-hidden="true"></span>
+>>>>>>> 3cb3fc79d95e59e0bcdf84027c1db4d29db45f89
   <div class="col main"></div>
   <div class="side"></div>
 </section>
@@ -152,7 +196,7 @@
      .body is what scrolls underneath. Panels follow one another in this order.
      Add or remove <article>s to change the count. -->
 <div id="panels" hidden>
-  <article data-tab="Angelo's">
+  <article data-tab="Angelo's" data-tab-icon="images_cap/trial2_icon.jpg">
     <div class="head">
       <h2>Angelo's</h2>
       <p class="established">Est. 1924</p>
@@ -162,40 +206,41 @@
       </div>
     </div>
     <div class="body">
-      <!-- Dish: the photo (x 237-1362) keeps its full size. Labels live in the ~237px margins on each side.
+      <!-- Dish: the photo (x 237-1362, y 78-922) keeps its full size. Labels live in the ~237px margins on each side.
            Right labels start at x=1500; left labels are right-aligned at x=100.
-           Each .callout: circle = point on the food, path = line out to the photo edge, text = label. -->
+           Each .callout: .line = hand-drawn arrow from beside the label in to the food, .head = its arrowhead
+           (tip on the food, at the line's end point), text = label. -->
       <div class="dish">
         <div class="dish-pin">
-          <svg class="dish-art" viewBox="0 0 1600 1000" role="img" aria-label="The dish, with lines pointing to where each ingredient comes from">
-            <image href="images_cap/ang_dish.png" x="237.5" y="-250" width="1125" height="1500"/>
+          <svg class="dish-art" viewBox="0 0 1600 1000" role="img" aria-label="The dish, with arrows pointing to where each ingredient comes from">
+            <image href="images_cap/ang_dish.png" x="237.5" y="78.125" width="1125" height="843.75"/>
 
             <!-- right side -->
             <g class="callout">
-              <path pathLength="1" d="M765 450 L1000 250 H1488"/>
-              <circle cx="765" cy="450" r="9"/>
+              <path class="line" d="M1488 250 C1350 246 1120 232 1000 256 S800 380 765 450"/>
+              <path class="head" d="M791 434 Q776 442 765 450 Q766 437 760 421"/>
               <text x="1500" y="256">French Fries</text><text class="sub" x="1500" y="276">Farm name · Town</text>
             </g>
             <g class="callout">
-              <path pathLength="1" d="M925 540 L1100 480 H1488"/>
-              <circle cx="925" cy="540" r="9"/>
+              <path class="line" d="M1488 480 C1360 474 1160 476 1100 481 S980 505 925 540"/>
+              <path class="head" d="M955 540 Q938 539 925 540 Q932 529 936 513"/>
               <text x="1500" y="486">Pomegranate</text><text class="sub" x="1500" y="506">Supplier · Town</text>
             </g>
             <g class="callout">
-              <path pathLength="1" d="M905 640 L1080 740 H1488"/>
-              <circle cx="905" cy="640" r="9"/>
+              <path class="line" d="M1488 740 C1350 746 1140 746 1080 738 S960 690 905 640"/>
+              <path class="head" d="M914 669 Q910 653 905 640 Q917 644 934 644"/>
               <text x="1500" y="746">Meatballs</text><text class="sub" x="1500" y="766">Farm name · Town</text>
             </g>
 
             <!-- left side -->
             <g class="callout">
-              <path pathLength="1" d="M400 400 L300 280 H112"/>
-              <circle cx="400" cy="400" r="9"/>
+              <path class="line" d="M112 280 C220 274 260 268 300 282 S370 340 400 400"/>
+              <path class="head" d="M403 370 Q400 387 400 400 Q390 392 374 386"/>
               <text x="100" y="286" text-anchor="end">Bread</text><text class="sub" x="100" y="306" text-anchor="end">Homemade</text>
             </g>
             <g class="callout">
-              <path pathLength="1" d="M560 700 L420 640 H112"/>
-              <circle cx="560" cy="700" r="9"/>
+              <path class="line" d="M112 640 C220 636 370 636 420 641 S520 668 560 700"/>
+              <path class="head" d="M550 671 Q554 688 560 700 Q548 696 531 698"/>
               <text x="100" y="646" text-anchor="end">Yogurt</text><text class="sub" x="100" y="666" text-anchor="end">Dairy · Town</text>
             </g>
           </svg>
@@ -207,11 +252,16 @@
       </section>
       <p>The rest of panel 1 goes here. It scrolls like a normal page, smoothed by Lenis.</p><div class="spacer"></div><p>More of panel 1…</p><div class="spacer"></div></div>
   </article>
+<<<<<<< HEAD
   <article data-tab="Asian Bakery">
     <div class="head">
       <h2>Asian Bakery</h2>
       <p class="established">Est. (year here)</p>
     </div>
+=======
+  <article data-tab="Asian Bakery" data-tab-icon="images_cap/sando_trial.jpg">
+    <div class="head"><h2>Asian Bakery</p></div>
+>>>>>>> 3cb3fc79d95e59e0bcdf84027c1db4d29db45f89
     <div class="body"><p>The rest of panel 2 goes here.</p><div class="spacer"></div><p>More of panel 2…</p><div class="spacer"></div></div>
   </article>
   <article data-tab="F&L's">
@@ -272,7 +322,11 @@
   const cols = data.slice(1).map(() => side.appendChild(Object.assign(document.createElement('div'), { className: 'col' })));
   const tabs = data.map((d, i) => {
     const t = document.createElement('button');
-    t.className = 'tab'; t.textContent = d.dataset.tab; t.style.setProperty('--i', i);
+    t.className = 'tab'; t.style.setProperty('--i', i);
+    if (d.dataset.tabIcon) {   // icon tab: image instead of text, name kept for screen readers
+      t.classList.add('tab-icon'); t.setAttribute('aria-label', d.dataset.tab);
+      t.appendChild(Object.assign(document.createElement('img'), { src: d.dataset.tabIcon, alt: '' }));
+    } else t.textContent = d.dataset.tab;
     t.addEventListener('click', () => switchTo(i));
     return tabsEl.appendChild(t);
   });
@@ -314,7 +368,8 @@
   tl
     .fromTo('.hero-title', { yPercent: 0, autoAlpha: 1 }, { yPercent: -180, autoAlpha: 0, duration: 1 }, 0)
     .to({}, { duration: 0.45 })
-    // The first panel slides up, then the other five follow one by one.
+    .to('.marker', { autoAlpha: 0, duration: 0.35,})   // markers shrink away before the panels rise
+    // The first panel slides up, then the other five follow.
     .fromTo('.main', { yPercent: 100 }, { yPercent: 0, duration: 1 }, '>')
     .fromTo('.side .col', { yPercent: 100 }, { yPercent: 0, duration: 1, stagger: 0.12 }, '<0.15')
     .to({}, { duration: 0.6 })   // hold so all six are readable side by side
@@ -322,7 +377,7 @@
     .to('.side', { xPercent: 100, duration: 1 }, '>')
     .to('.main', { width: '100%', paddingLeft: pad, paddingTop: pad, paddingRight: () => pad() + 48, duration: 1 }, '<');
 
-  // --- Dishes: the photo settles in, then each line draws out from the food and its label fades up ---
+  // --- Dishes: the photo settles in, then each label fades up together with its arrow ---
   reading.querySelectorAll('.dish').forEach((dish) => {
     const t = gsap.timeline({
       defaults: { ease: 'none' },
@@ -330,9 +385,8 @@
     });
     t.from(dish.querySelector('image'), { scale: 0.9, autoAlpha: 0, transformOrigin: '50% 50%', duration: 1 });
     dish.querySelectorAll('.callout').forEach((c, i) => {
-      t.from(c.querySelector('circle'), { scale: 0, transformOrigin: '50% 50%', duration: 0.2 }, 1 + i * 0.6)
-       .to(c.querySelector('path'), { strokeDashoffset: 0, duration: 0.6 }, '>')
-       .from(c.querySelectorAll('text'), { autoAlpha: 0, y: 12, duration: 0.3, stagger: 0.08 }, '>-0.1');
+      t.from(c.querySelectorAll('text'), { autoAlpha: 0, y: 12, duration: 0.3, stagger: 0.08 }, 1 + i * 0.6)
+       .from(c.querySelectorAll('path'), { autoAlpha: 0, duration: 0.3 }, '<');   // whole arrow fades in with its label
     });
     t.to({}, { duration: 0.5 });   // hold on the finished drawing before the page moves on
     if (reduceMotion) t.progress(1).scrollTrigger.disable(false);
@@ -373,7 +427,7 @@
 
   // --- Clicking a tab: scroll to that panel, wiping through any in between ---
   function switchTo(i) {
-    if (!ready || i === current) return;
+    if (!ready) return;   // clicking the current tab scrolls back to the start of its panel
     lenis.scrollTo(panelStart(i), { immediate: reduceMotion, duration: 1.2 + 0.25 * Math.abs(i - current) });
   }
 </script>
