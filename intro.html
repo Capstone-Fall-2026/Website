@@ -34,6 +34,13 @@
   .lenis.lenis-stopped { overflow: hidden; }
 
   h2 { font-size: clamp(1.6rem, 3vw, 2.6rem); line-height: 1.1; margin: 0 0 1rem; }
+  .established {
+    margin: -0.35rem 0 1rem;
+    font: 600 0.8rem/1.2 "TitleSans", system-ui, sans-serif;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: rgba(20, 25, 28, 0.72);
+  }
   .content { max-width: 40rem; }
   .spacer { height: 60vh; }
 
@@ -50,29 +57,37 @@
     z-index: 3;
   }
   .hero-title span { display: block; max-width: 10ch; }
-  .marker {
-    position: absolute; z-index: 2; width: 1rem; height: 1rem;
-    border: 2px solid #fff; border-radius: 50%; background: var(--accent);
-    box-shadow: 0 0 0 .45rem rgba(255,255,255,.18), 0 2px 12px rgba(255,255,255,.18);
-    opacity: 0; transform: scale(0);
-  }
-  .marker::after {
-    content: ''; position: absolute; inset: -.65rem; border: 1px solid rgba(255,255,255,.65);
-    border-radius: 50%;
-  }
-
   /* Every panel is a .col: same size, same look. .main is the one that grows to full screen. */
   .col {
     min-width: 0; overflow: hidden; padding: 1rem;
     background: var(--p1); border-left: 1px solid rgba(76, 71, 58, 0.14);
   }
-  .main { position: absolute; top: 0; bottom: 0; left: 0; z-index: 1; }
+  .main { position: absolute; top: 0; bottom: 0; left: 0; z-index: 1; container-type: inline-size; }
   .side { position: absolute; top: 0; bottom: 0; right: 0; z-index: 2; display: flex; }
   .side .col { flex: 1 1 0; }
 
   /* Portrait in each panel's head. It's cropped to fill the box; object-position picks the point
      that stays in view (x% y%), so set it per image to wherever the person is. */
-  .portrait { display: block; width: 100%; height: 82vh; object-fit: cover; object-position: 50% 50%; margin-top: .5rem; }
+  .portrait-slot { position: relative; height: 78vh; margin-top: -6rem; }
+  .portrait { position: relative; left: calc(50% - 30px); display: block; width: 46rem; height: 100%; max-height: 78vh; object-fit: contain; object-position: center top; transform: translateX(-50%); }
+  .dish-label { display: none; }
+  @container (max-width: 12rem) {
+    .main .dish-label {
+      position: absolute;
+      right: -1rem;
+      top: 100%;
+      left: -1rem;
+      display: grid;
+      margin: 0;
+      min-height: 5rem;
+      place-items: center;
+      padding: 0.5rem;
+      background: #f2c58f;
+      color: var(--ink);
+      font: 600 0.9rem/1.2 "TitleSans", system-ui, sans-serif;
+      text-align: center;
+    }
+  }
 
   /* ---------- After the pin releases, all panels scroll here one after another ---------- */
   .reading { min-height: 100vh; background: var(--p1); }
@@ -112,6 +127,7 @@
   .dish-art circle { fill: var(--p2); stroke: #fff; stroke-width: 3; }
   .dish-art text { font-family: "TitleSans", system-ui; font-size: 34px; fill: var(--ink); }
   .dish-art text.sub { font-size: 22px; fill: var(--p2); }
+  .meatballs-image { display: block; width: min(100%, 40rem); height: auto; }
 
   @media (prefers-reduced-motion: reduce) {
     .tab { transition: none; }
@@ -124,12 +140,6 @@
 <section class="stage">
   <img class="hero" src="images_cap/prov_holder.png" alt="">
   <h1 class="hero-title"><span>WHERE DO YOU<br>GET YOUR FOOD?</span></h1>
-  <span class="marker" style="left: 18%; top: 22%;" aria-hidden="true"></span>
-  <span class="marker" style="left: 43%; top: 34%;" aria-hidden="true"></span>
-  <span class="marker" style="left: 72%; top: 20%;" aria-hidden="true"></span>
-  <span class="marker" style="left: 31%; top: 67%;" aria-hidden="true"></span>
-  <span class="marker" style="left: 61%; top: 74%;" aria-hidden="true"></span>
-  <span class="marker" style="left: 85%; top: 53%;" aria-hidden="true"></span>
   <div class="col main"></div>
   <div class="side"></div>
 </section>
@@ -145,7 +155,11 @@
   <article data-tab="Angelo's">
     <div class="head">
       <h2>Angelo's</h2>
-      <img class="portrait" src="images_cap/juliana1.jpg" alt="Juliana" style="object-position: 55% 35%;">
+      <p class="established">Est. 1924</p>
+      <div class="portrait-slot">
+        <img class="portrait" src="images_cap/julianna-noBG.png" alt="Juliana" style="object-position: 55% 35%;">
+        <p class="dish-label">Meatballs &amp; Fries</p>
+      </div>
     </div>
     <div class="body">
       <!-- Dish: the photo (x 237-1362) keeps its full size. Labels live in the ~237px margins on each side.
@@ -187,26 +201,45 @@
           </svg>
         </div>
       </div>
+      <section class="meatballs-section">
+        <h2>Meatballs</h2>
+        <img class="meatballs-image" src="images_cap/ang_dish.png" alt="Meatballs dish">
+      </section>
       <p>The rest of panel 1 goes here. It scrolls like a normal page, smoothed by Lenis.</p><div class="spacer"></div><p>More of panel 1…</p><div class="spacer"></div></div>
   </article>
   <article data-tab="Asian Bakery">
-    <div class="head"><h2>Asian Bakery</p></div>
+    <div class="head">
+      <h2>Asian Bakery</h2>
+      <p class="established">Est. (year here)</p>
+    </div>
     <div class="body"><p>The rest of panel 2 goes here.</p><div class="spacer"></div><p>More of panel 2…</p><div class="spacer"></div></div>
   </article>
   <article data-tab="F&L's">
-    <div class="head"><h2>Frank & Laurie's</p></div>
+    <div class="head">
+      <h2>Frank & Laurie's</h2>
+      <p class="established">Est. (year here)</p>
+    </div>
     <div class="body"><p>The rest of panel 3 goes here.</p><div class="spacer"></div><p>More of panel 3…</p><div class="spacer"></div></div>
   </article>
   <article data-tab="Geoff's">
-    <div class="head"><h2>Geoff's</p></div>
+    <div class="head">
+      <h2>Geoff's</h2>
+      <p class="established">Est. (year here)</p>
+    </div>
     <div class="body"><p>The rest of panel 4 goes here.</p><div class="spacer"></div><p>More of panel 4…</p><div class="spacer"></div></div>
   </article>
   <article data-tab="Olneyville NY System">
-    <div class="head"><h2>Olneyville NY System</p></div>
+    <div class="head">
+      <h2>Olneyville NY System</h2>
+      <p class="established">Est. (year here)</p>
+    </div>
     <div class="body"><p>The rest of panel 5 goes here.</p><div class="spacer"></div><p>More of panel 5…</p><div class="spacer"></div></div>
   </article>
   <article data-tab="Panel 6">
-    <div class="head"><h2>Panel 6</p></div>
+    <div class="head">
+      <h2>Panel 6</h2>
+      <p class="established">Est. (year here)</p>
+    </div>
     <div class="body"><p>The rest of panel 6 goes here.</p><div class="spacer"></div><p>More of panel 6…</p><div class="spacer"></div></div>
   </article>
 </div>
@@ -265,7 +298,7 @@
   }
   tabs[0].setAttribute('aria-current', 'true');
 
-  // --- Intro sequence: image, markers, then the existing panel reveal ---
+  // --- Intro sequence: image, then the existing panel reveal ---
   const pad = () => Math.min(72, Math.max(24, innerWidth * 0.05));   // same as --pad
   const sync = (self) => { ready = self.progress === 1; tabsEl.classList.toggle('ready', ready); };
 
@@ -280,7 +313,6 @@
 
   tl
     .fromTo('.hero-title', { yPercent: 0, autoAlpha: 1 }, { yPercent: -180, autoAlpha: 0, duration: 1 }, 0)
-    .fromTo('.marker', { scale: 0, autoAlpha: 0 }, { scale: 1, autoAlpha: 1, duration: 0.35, stagger: 0.13 }, 0.9)
     .to({}, { duration: 0.45 })
     // The first panel slides up, then the other five follow one by one.
     .fromTo('.main', { yPercent: 100 }, { yPercent: 0, duration: 1 }, '>')
