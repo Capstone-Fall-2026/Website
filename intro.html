@@ -14,6 +14,8 @@
     --accent: #1f5f8b;
     --pad: clamp(24px, 5vw, 72px);
     --pad-r: calc(var(--pad) + 48px);   /* keeps text clear of the side tabs */
+    /* Body text font. Others loaded: "LightFlare", "ExtraLightFlare". */
+    --body-font: "LightSans";
   }
   @font-face {
     font-family: "TitleFlare";
@@ -25,9 +27,25 @@
     src: url("font_cap/titlesans.otf") format("opentype");
     font-display: swap;
   }
+  @font-face {
+    font-family: "LightFlare";
+    src: url("font_cap/TMT-Limkin-LightFlare.otf") format("opentype");
+    font-display: swap;
+  }
+  @font-face {
+    font-family: "LightSans";
+    src: url("font_cap/TMT-Limkin-LightSans.otf") format("opentype");
+    font-display: swap;
+  }
+  @font-face {
+    font-family: "ExtraLightFlare";
+    src: url("font_cap/TMT-Limkin-ExtraLightFlare.otf") format("opentype");
+    font-display: swap;
+  }
   * { box-sizing: border-box; }
   html { background: var(--bg); }
-  body { margin: 0; font: 18px/1.6 "TitleFlare", "Times New Roman", serif; color: var(--ink); }
+  body { margin: 0; font: 18px/1.6 var(--body-font), system-ui, sans-serif; color: var(--ink); }
+  h2, .head-text h3 { font-family: "TitleFlare", "Times New Roman", serif; }   /* headings keep the title font */
 
   /* Lenis recommended CSS */
   html.lenis, html.lenis body { height: auto; }
@@ -37,6 +55,14 @@
   h2 { font-size: clamp(1.6rem, 3vw, 2.6rem); line-height: 1.1; margin: 0 0 1rem; }
   .content { max-width: 40rem; }
   .spacer { height: 60vh; }
+  /* Story text: big, centred, filling most of one screen */
+  .story {
+    min-height: 100vh; width: 88%; margin: 0 auto; padding: 8vh 0;
+    display: flex; flex-direction: column; justify-content: center;
+    font: clamp(1.5rem, 2.8vw, 2.75rem)/1.35 "TitleSans", system-ui; color: #000; text-align: center;
+  }
+  .story p { margin: 0 0 1em; }
+  .story p:last-child { margin-bottom: 0; }
 
   /* ---------- Stage: pinned while the intro plays ---------- */
   .stage {
@@ -74,6 +100,17 @@
   /* Portrait in each panel's head. It's cropped to fill the box; object-position picks the point
      that stays in view (x% y%), so set it per image to wherever the person is. */
   .portrait { display: block; width: 100%; height: 82vh; object-fit: cover; object-position: 50% 50%; margin-top: .5rem; }
+  /* Text beside the portrait: only in the first panel once it's full screen (the intro fades it in).
+     The portrait is at most 40rem wide (.content), so this starts just past it. */
+  .head-text {
+    position: absolute; top: var(--pad); bottom: var(--pad);
+    left: calc(var(--pad) + 40rem + clamp(2rem, 4vw, 5rem)); right: var(--pad-r);
+    max-width: 36rem; display: flex; flex-direction: column; justify-content: center;
+    visibility: hidden;
+  }
+  .head-text h3 { font-size: clamp(1.4rem, 2.4vw, 2.2rem); line-height: 1.1; margin: 0 0 1rem; }
+  .head-text p { margin: 0 0 1em; }
+  .panel .head-text { display: none; }   /* never inside the scrolling panels */
 
   /* ---------- After the pin releases, all panels scroll here one after another ---------- */
   .reading { min-height: 100vh; background: var(--p1); }
@@ -137,15 +174,20 @@
   }
 
   /* ---------- Dish: photo stays put while each label and its arrow fade in on scroll ---------- */
-  .dish { position: relative; height: 350vh; width: calc(100vw - var(--pad) - var(--pad-r)); }
+  .dish { position: relative; height: 600vh; width: calc(100vw - var(--pad) - var(--pad-r)); }
   .dish-pin { position: sticky; top: 0; height: 100vh; display: grid; place-items: center; }
   .dish-art { width: 100%; height: 96vh; overflow: visible; }
-  .dish-art image { clip-path: inset(0 round 28px); }   /* softly rounded photo corners */
   /* Arrows: black marker strokes */
   .dish-art path { fill: none; stroke: var(--ink2); stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; }
   .dish-art path.head { stroke-width: 5.5; }
   .dish-art text { font-family: "TitleSans", system-ui; font-size: 34px; fill: var(--ink); }
   .dish-art text.sub { font-size: 22px; fill: var(--p2); }
+  /* Close-up headings: tucked into the top-left corner of the screen, well clear of the photo.
+     The pin starts --pad in from the screen's left edge, so the offset is measured back from there. */
+  .dish-title {
+    position: absolute; top: 1.25rem; left: calc(1.25rem - var(--pad));
+    font-family: "TitleSans", system-ui;
+  }
 
   @media (prefers-reduced-motion: reduce) {
     .tab { transition: none; }
@@ -180,17 +222,29 @@
     <div class="head">
       <h2>Angelo's</h2>
       <img class="portrait" src="images_cap/juliana1.jpg" alt="Juliana" style="object-position: 55% 35%;">
+      <!-- Shown to the right of the portrait once this panel has grown to full screen -->
+      <div class="head-text">
+        <h3>Title goes here</h3>
+        <p>Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris.</p>
+        <p>Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur. Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia deserunt mollit anim.</p>
+      </div>
     </div>
     <div class="body">
       <!-- Dish: the photo (x 237-1362, y 78-922) keeps its full size. Labels live in the ~237px margins on each side.
            Right labels start at x=1500; left labels are right-aligned at x=100.
            Each .callout: .line = hand-drawn arrow from beside the label in to the food, .head = its arrowhead
-           (tip on the food, at the line's end point), text = label. -->
+           (tip on the food, at the line's end point), text = label.
+           Each .callouts group is one set: its callouts fade in one by one, then the whole set fades away before
+           the next set. A set can have a data-title (a heading shown top-left, where the restaurant headings sit)
+           and a data-scale with data-focus="x y" (as the set begins, the photo is cropped to that fraction of its
+           size around that point; the photo itself doesn't move or resize). -->
       <div class="dish">
         <div class="dish-pin">
           <svg class="dish-art" viewBox="0 0 1600 1000" role="img" aria-label="The dish, with arrows pointing to where each ingredient comes from">
             <image href="images_cap/ang_dish.png" x="237.5" y="78.125" width="1125" height="843.75"/>
 
+            <!-- Set 1: the whole dish -->
+            <g class="callouts">
             <!-- right side -->
             <g class="callout">
               <path class="line" d="M1488 250 C1350 246 1120 232 1000 256 S800 380 765 450"/>
@@ -219,8 +273,47 @@
               <path class="head" d="M550 671 Q554 688 560 700 Q548 696 531 698"/>
               <text x="100" y="646" text-anchor="end">Yogurt</text><text class="sub" x="100" y="666" text-anchor="end">Dairy · Town</text>
             </g>
+            </g>
+
+            <!-- Set 2: the meatballs -->
+            <g class="callouts" data-title="Meatballs" data-scale="0.85" data-focus="780 430">
+
+            <!-- right side -->
+            <g class="callout">
+              <path class="line" d="M1488 300 C1380 296 1180 300 1080 330 S900 500 856 562"/>
+              <path class="head" d="M884 550 Q868 556 856 562 Q859 549 856 533"/>
+              <text x="1500" y="306">Parmesan</text><text class="sub" x="1500" y="326">Supplier · Town</text>
+            </g>
+            <g class="callout">
+              <path class="line" d="M1488 520 C1420 518 1330 516 1290 522 S1230 532 1194 539"/>
+              <path class="head" d="M1223 550 Q1207 543 1194 539 Q1205 532 1214 518"/>
+              <text x="1500" y="526">Pork</text><text class="sub" x="1500" y="546">Farm name · Town</text>
+            </g>
+            <g class="callout">
+              <path class="line" d="M1488 780 C1360 784 1060 786 960 770 S830 720 789 686"/>
+              <path class="head" d="M799 715 Q794 698 789 686 Q801 690 818 688"/>
+              <text x="1500" y="786">Tomato Sauce</text><text class="sub" x="1500" y="806">Farm name · Town</text>
+            </g>
+
+            <!-- left side -->
+            <g class="callout">
+              <path class="line" d="M112 300 C220 296 420 292 520 300 S680 320 727 337"/>
+              <path class="head" d="M708 313 Q718 327 727 337 Q714 338 699 345"/>
+              <text x="100" y="306" text-anchor="end">Beef</text><text class="sub" x="100" y="326" text-anchor="end">Farm name · Town</text>
+            </g>
+            <g class="callout">
+              <path class="line" d="M112 700 C220 704 440 708 540 700 S690 665 732 646"/>
+              <path class="head" d="M702 642 Q719 645 732 646 Q723 656 717 671"/>
+              <text x="100" y="706" text-anchor="end">Breadcrumbs</text><text class="sub" x="100" y="726" text-anchor="end">Bakery · Town</text>
+            </g>
+            </g>
           </svg>
         </div>
+      </div>
+      <!-- Story: large centred text that fills most of a screen, read after the dish scrolls away -->
+      <div class="story">
+        <p>Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat.</p>
+        <p>Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur. Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia deserunt mollit anim id est laborum.</p>
       </div>
       <p>The rest of panel 1 goes here. It scrolls like a normal page, smoothed by Lenis.</p><div class="spacer"></div><p>More of panel 1…</p><div class="spacer"></div></div>
   </article>
@@ -311,7 +404,7 @@
   const tl = gsap.timeline({
     defaults: { ease: 'none' },
     scrollTrigger: {
-      trigger: '.stage', start: 'top top', end: '+=250%',
+      trigger: '.stage', start: 'top top', end: '+=420%',   // longer, so there's time to read the text beside the portrait
       pin: true, scrub: 1, invalidateOnRefresh: true,
       onUpdate: sync, onRefresh: sync   // tabs appear once the intro finishes
     }
@@ -328,18 +421,51 @@
     .to({}, { duration: 0.6 })   // hold so all six are readable side by side
     // Step 2: the other five are pushed off to the right, the first grows to full screen
     .to('.side', { xPercent: 100, duration: 1 }, '>')
-    .to('.main', { width: '100%', paddingLeft: pad, paddingTop: pad, paddingRight: () => pad() + 48, duration: 1 }, '<');
+    .to('.main', { width: '100%', paddingLeft: pad, paddingTop: pad, paddingRight: () => pad() + 48, duration: 1 }, '<')
+    // Step 3: the text beside the portrait fades up, then holds long enough to read
+    .fromTo('.main .head-text', { autoAlpha: 0, y: 24 }, { autoAlpha: 1, y: 0, duration: 0.6 }, '>')
+    .to({}, { duration: 2.2 });
 
-  // --- Dishes: the photo settles in, then each label fades up together with its arrow ---
-  reading.querySelectorAll('.dish').forEach((dish) => {
+  // --- Dishes: the photo settles in, then each set of callouts plays in turn: its title (if any) fades up,
+  // each label fades up together with its arrow, and the set fades away before the next one ---
+  reading.querySelectorAll('.dish').forEach((dish, d) => {
     const t = gsap.timeline({
       defaults: { ease: 'none' },
       scrollTrigger: { trigger: dish, start: 'top top', end: 'bottom bottom', scrub: 1 }
     });
-    t.from(dish.querySelector('image'), { scale: 0.9, autoAlpha: 0, transformOrigin: '50% 50%', duration: 1 });
-    dish.querySelectorAll('.callout').forEach((c, i) => {
-      t.from(c.querySelectorAll('text'), { autoAlpha: 0, y: 12, duration: 0.3, stagger: 0.08 }, 1 + i * 0.6)
-       .from(c.querySelectorAll('path'), { autoAlpha: 0, duration: 0.3 }, '<');   // whole arrow fades in with its label
+    // The photo sits in a softly rounded frame (a clip), so the frame can shrink to crop it without resizing it.
+    // Built here rather than in the markup so each copy of the panel gets its own clip id.
+    const ns = 'http://www.w3.org/2000/svg';
+    const image = dish.querySelector('image');
+    const box = Object.fromEntries(['x', 'y', 'width', 'height'].map((k) => [k, +image.getAttribute(k)]));
+    const cx = box.x + box.width / 2, cy = box.y + box.height / 2;
+    const clip = Object.assign(document.createElementNS(ns, 'clipPath'), { id: `dish-frame-${d}` });
+    const frame = clip.appendChild(document.createElementNS(ns, 'rect'));
+    Object.entries({ ...box, rx: 28 }).forEach(([k, v]) => frame.setAttribute(k, v));
+    const photo = document.createElementNS(ns, 'g');
+    photo.setAttribute('clip-path', `url(#${clip.id})`);
+    image.replaceWith(photo); photo.appendChild(image); dish.querySelector('svg').prepend(clip);
+
+    t.from(photo, { scale: 0.9, autoAlpha: 0, transformOrigin: '50% 50%', duration: 1 });
+    const sets = [...dish.querySelectorAll('.callouts')];
+    const titles = sets.map((set) => set.dataset.title &&
+      dish.querySelector('.dish-pin').appendChild(Object.assign(document.createElement('h2'), { className: 'dish-title', textContent: set.dataset.title })));
+    sets.forEach((set, s) => {
+      if (s) t.to([sets[s - 1], titles[s - 1]].filter(Boolean), { autoAlpha: 0, duration: 0.4 }, '+=0.5');   // hold, then clear the previous set
+      if (set.dataset.scale) {   // crop: the frame shrinks around the focus point while the photo stays put
+        const k = +set.dataset.scale, w = box.width * k, h = box.height * k;
+        const [fx, fy] = (set.dataset.focus || `${cx} ${cy}`).split(' ').map(Number);
+        const clamp = (v, lo, hi) => Math.min(Math.max(v, lo), hi);   // keep the frame inside the photo
+        t.to(frame, { attr: {
+          x: clamp(fx - w / 2, box.x, box.x + box.width - w), y: clamp(fy - h / 2, box.y, box.y + box.height - h),
+          width: w, height: h
+        }, duration: 0.6 }, s ? '<' : '>');   // alongside the previous set fading away
+      }
+      if (titles[s]) t.from(titles[s], { autoAlpha: 0, y: 12, duration: 0.4 });
+      set.querySelectorAll('.callout').forEach((c) => {
+        t.from(c.querySelectorAll('text'), { autoAlpha: 0, y: 12, duration: 0.3, stagger: 0.08 }, '+=0.25')
+         .from(c.querySelectorAll('path'), { autoAlpha: 0, duration: 0.3 }, '<');   // whole arrow fades in with its label
+      });
     });
     t.to({}, { duration: 0.5 });   // hold on the finished drawing before the page moves on
     if (reduceMotion) t.progress(1).scrollTrigger.disable(false);
