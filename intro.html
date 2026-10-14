@@ -45,7 +45,7 @@
     --tab-font: var(--subtitle-font);
     --tab-size: .95rem;
     /* Dish labels ("French Fries") and their sub-labels ("Farm name · Town").
-       These are in the drawing's units (it's 1600 wide), so they scale with the dish picture. */
+       These use the drawing's coordinate units, so they scale with the dish picture. */
     --dish-labels-font: var(--subtitle-font);
     --dish-labels-size: 34px;
     --dish-sublabels-font: var(--subtitle-font);
@@ -266,7 +266,7 @@
       </div>
     </div>
     <div class="body">
-      <!-- Dish: the photo (x 237-1362, y 78-922) keeps its full size. Labels live in the ~237px margins on each side.
+      <!-- Dish: the photo (x 237-1362, y 78-922) keeps its full size. The viewBox leaves room for labels on both sides.
            Right labels start at x=1500; left labels are right-aligned at x=100.
            Each .callout: .line = hand-drawn arrow from beside the label in to the food, .head = its arrowhead
            (tip on the food, at the line's end point), text = label.
@@ -276,7 +276,7 @@
            size around that point; the photo itself doesn't move or resize). -->
       <div class="dish">
         <div class="dish-pin">
-          <svg class="dish-art" viewBox="0 0 1600 1000" role="img" aria-label="The dish, with arrows pointing to where each ingredient comes from">
+          <svg class="dish-art" viewBox="-120 0 1920 1000" role="img" aria-label="The dish, with arrows pointing to where each ingredient comes from">
             <image href="images_cap/ang_dish.png" x="237.5" y="78.125" width="1125" height="843.75"/>
 
             <!-- Set 1: the whole dish -->
