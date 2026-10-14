@@ -14,8 +14,42 @@
     --accent: #1f5f8b;
     --pad: clamp(24px, 5vw, 72px);
     --pad-r: calc(var(--pad) + 48px);   /* keeps text clear of the side tabs */
-    /* Body text font. Others loaded: "LightFlare", "ExtraLightFlare". */
+
+    /* ---------- Type ----------
+       Font families loaded below: "TitleFlare", "TitleSans", "LightSans", "LightFlare", "ExtraLightFlare".
+       Each role gets a font and a size; most roles point at one of the three base fonts, so changing a base
+       font changes every role that uses it. clamp(min, preferred, max) sizes grow with the window. */
     --body-font: "LightSans";
+    --title-font: "TitleFlare";
+    --subtitle-font: "TitleSans";
+
+    /* Everyday text: panel paragraphs, the text beside the portrait, anything without its own style */
+    --body-size: 18px;
+    --body-leading: 1.6;
+    /* Big title on the opening image ("WHERE DOES YOUR FOOD COME FROM?") */
+    --hero-font: var(--title-font);
+    --hero-size: clamp(2.5rem, 7vw, 6rem);
+    /* Restaurant headings ("Angelo's", "Asian Bakery"...) */
+    --heading-font: var(--title-font);
+    --heading-size: clamp(1.6rem, 3vw, 2.6rem);
+    /* Title above the text beside the portrait */
+    --intro-title-font: var(--title-font);
+    --intro-title-size: clamp(1.4rem, 2.4vw, 2.2rem);
+    /* Ingredient close-up headings ("Meatballs") */
+    --closeup-title-font: var(--subtitle-font);
+    --closeup-title-size: var(--heading-size);
+    /* Big centred story text */
+    --story-font: var(--subtitle-font);
+    --story-size: clamp(1.5rem, 2.8vw, 2.75rem);
+    /* Side tab labels */
+    --tab-font: var(--subtitle-font);
+    --tab-size: .95rem;
+    /* Dish labels ("French Fries") and their sub-labels ("Farm name · Town").
+       These are in the drawing's units (it's 1600 wide), so they scale with the dish picture. */
+    --dish-labels-font: var(--subtitle-font);
+    --dish-labels-size: 34px;
+    --dish-sublabels-font: var(--subtitle-font);
+    --dish-sublabels-size: 22px;
   }
   @font-face {
     font-family: "TitleFlare";
@@ -44,22 +78,21 @@
   }
   * { box-sizing: border-box; }
   html { background: var(--bg); }
-  body { margin: 0; font: 18px/1.6 var(--body-font), system-ui, sans-serif; color: var(--ink); }
-  h2, .head-text h3 { font-family: "TitleFlare", "Times New Roman", serif; }   /* headings keep the title font */
+  body { margin: 0; font: var(--body-size)/var(--body-leading) var(--body-font), system-ui, sans-serif; color: var(--ink); }
 
   /* Lenis recommended CSS */
   html.lenis, html.lenis body { height: auto; }
   .lenis.lenis-smooth { scroll-behavior: auto !important; }
   .lenis.lenis-stopped { overflow: hidden; }
 
-  h2 { font-size: clamp(1.6rem, 3vw, 2.6rem); line-height: 1.1; margin: 0 0 1rem; }
+  h2 { font-family: var(--heading-font), "Times New Roman", serif; font-size: var(--heading-size); line-height: 1.1; margin: 0 0 1rem; }
   .content { max-width: 40rem; }
   .spacer { height: 60vh; }
   /* Story text: big, centred, filling most of one screen */
   .story {
     min-height: 100vh; width: 88%; margin: 0 auto; padding: 8vh 0;
     display: flex; flex-direction: column; justify-content: center;
-    font: clamp(1.5rem, 2.8vw, 2.75rem)/1.35 "TitleSans", system-ui; color: #000; text-align: center;
+    font: var(--story-size)/1.35 var(--story-font), system-ui; color: #000; text-align: center;
   }
   .story p { margin: 0 0 1em; }
   .story p:last-child { margin-bottom: 0; }
@@ -72,8 +105,8 @@
   .hero { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
   .hero-title {
     position: absolute; left: var(--pad); bottom: 12vh; margin: 0; color: #2626ee;
-    font-family: "TitleFlare", Georgia, serif;
-    font-size: clamp(2.5rem, 7vw, 6rem); line-height: 1.05;
+    font-family: var(--hero-font), Georgia, serif;
+    font-size: var(--hero-size); line-height: 1.05;
     z-index: 3;
   }
   .hero-title span { display: block; max-width: 10ch; }
@@ -108,7 +141,10 @@
     max-width: 36rem; display: flex; flex-direction: column; justify-content: center;
     visibility: hidden;
   }
-  .head-text h3 { font-size: clamp(1.4rem, 2.4vw, 2.2rem); line-height: 1.1; margin: 0 0 1rem; }
+  .head-text h3 {
+    font-family: var(--intro-title-font), "Times New Roman", serif; font-size: var(--intro-title-size);
+    line-height: 1.1; margin: 0 0 1rem;
+  }
   .head-text p { margin: 0 0 1em; }
   .panel .head-text { display: none; }   /* never inside the scrolling panels */
 
@@ -132,7 +168,7 @@
     width: 2.75rem; height: 5rem; padding: 0;
     border: 0; border-radius: 10px 0 0 10px;
     background: var(--accent); color: #fff;
-    font: 600 .95rem/1 "TitleSans", system-ui; 
+    font: 600 var(--tab-size)/1 var(--tab-font), system-ui;
     writing-mode: vertical-rl; cursor: pointer;
     box-shadow: -4px 0 16px rgba(0,0,0,.18);
     transform: translate(100%, -50%);                 /* hidden off the right edge */
@@ -180,13 +216,13 @@
   /* Arrows: black marker strokes */
   .dish-art path { fill: none; stroke: var(--ink2); stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; }
   .dish-art path.head { stroke-width: 5.5; }
-  .dish-art text { font-family: "TitleSans", system-ui; font-size: 34px; fill: var(--ink); }
-  .dish-art text.sub { font-size: 22px; fill: var(--p2); }
+  .dish-art text { font-family: var(--dish-labels-font), system-ui; font-size: var(--dish-labels-size); fill: var(--ink); }
+  .dish-art text.sub { font-family: var(--dish-sublabels-font), system-ui; font-size: var(--dish-sublabels-size); fill: var(--p2); }
   /* Close-up headings: tucked into the top-left corner of the screen, well clear of the photo.
      The pin starts --pad in from the screen's left edge, so the offset is measured back from there. */
   .dish-title {
     position: absolute; top: 1.25rem; left: calc(1.25rem - var(--pad));
-    font-family: "TitleSans", system-ui;
+    font-family: var(--closeup-title-font), system-ui; font-size: var(--closeup-title-size);
   }
 
   @media (prefers-reduced-motion: reduce) {
