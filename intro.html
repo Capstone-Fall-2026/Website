@@ -110,17 +110,6 @@
     z-index: 3;
   }
   .hero-title span { display: block; max-width: 10ch; }
-  .marker {
-    position: absolute; z-index: 2; width: 1rem; height: 1rem;
-    border: 2px solid #fff; border-radius: 50%; background: var(--accent);
-    box-shadow: 0 0 0 .45rem rgba(255,255,255,.18), 0 2px 12px rgba(255,255,255,.18);
-    opacity: 0; transform: scale(0);
-  }
-  .marker::after {
-    content: ''; position: absolute; inset: -.65rem; border: 1px solid rgba(255,255,255,.65);
-    border-radius: 50%;
-  }
-
   /* Every panel is a .col: same size, same look. .main is the one that grows to full screen. */
   .col {
     min-width: 0; overflow: hidden; padding: 1rem;
@@ -236,12 +225,6 @@
 <section class="stage">
   <img class="hero" src="images_cap/prov_holder.png" alt="">
   <h1 class="hero-title"><span>WHERE DOES YOUR<br>FOOD COME FROM?</span></h1>
-  <span class="marker" style="left: 18%; top: 22%;" aria-hidden="true"></span>
-  <span class="marker" style="left: 43%; top: 34%;" aria-hidden="true"></span>
-  <span class="marker" style="left: 72%; top: 20%;" aria-hidden="true"></span>
-  <span class="marker" style="left: 31%; top: 67%;" aria-hidden="true"></span>
-  <span class="marker" style="left: 61%; top: 74%;" aria-hidden="true"></span>
-  <span class="marker" style="left: 85%; top: 53%;" aria-hidden="true"></span>
   <div class="col main"></div>
   <div class="side"></div>
 </section>
@@ -285,29 +268,24 @@
             <g class="callout">
               <path class="line" d="M1488 250 C1350 246 1120 232 1000 256 S800 380 765 450"/>
               <path class="head" d="M791 434 Q776 442 765 450 Q766 437 760 421"/>
-              <text x="1500" y="256">French Fries</text><text class="sub" x="1500" y="276">Farm name · Town</text>
-            </g>
-            <g class="callout">
-              <path class="line" d="M1488 480 C1360 474 1160 476 1100 481 S980 505 925 540"/>
-              <path class="head" d="M955 540 Q938 539 925 540 Q932 529 936 513"/>
-              <text x="1500" y="486">Pomegranate</text><text class="sub" x="1500" y="506">Supplier · Town</text>
+              <text x="1500" y="256">French Fries</text><text class="sub" x="1500" y="286">Potatoes, oil</text>
             </g>
             <g class="callout">
               <path class="line" d="M1488 740 C1350 746 1140 746 1080 738 S960 690 905 640"/>
               <path class="head" d="M914 669 Q910 653 905 640 Q917 644 934 644"/>
-              <text x="1500" y="746">Meatballs</text><text class="sub" x="1500" y="766">Farm name · Town</text>
+              <text x="1500" y="746">Meatballs</text><text class="sub" x="1500" y="776">Beef, breadcrumbs, spices, eggs</text>
             </g>
 
             <!-- left side -->
             <g class="callout">
               <path class="line" d="M112 280 C220 274 260 268 300 282 S370 340 400 400"/>
               <path class="head" d="M403 370 Q400 387 400 400 Q390 392 374 386"/>
-              <text x="100" y="286" text-anchor="end">Bread</text><text class="sub" x="100" y="306" text-anchor="end">Homemade</text>
+              <text x="100" y="286" text-anchor="end">Bread</text><text class="sub" x="100" y="316" text-anchor="end">Flour, yeast, sugar</text>
             </g>
             <g class="callout">
-              <path class="line" d="M112 640 C220 636 370 636 420 641 S520 668 560 700"/>
-              <path class="head" d="M550 671 Q554 688 560 700 Q548 696 531 698"/>
-              <text x="100" y="646" text-anchor="end">Yogurt</text><text class="sub" x="100" y="666" text-anchor="end">Dairy · Town</text>
+              <path class="line" d="M112 500 C250 500 340 515 430 535 S670 635 810 660"/>
+              <path class="head" d="M781 645 Q795 654 810 660 Q795 665 782 674"/>
+              <text x="100" y="506" text-anchor="end">Tomato Sauce</text><text class="sub" x="100" y="536" text-anchor="end">Tomatoes, oil, spices</text>
             </g>
             </g>
 
@@ -318,29 +296,29 @@
             <g class="callout">
               <path class="line" d="M1488 300 C1380 296 1180 300 1080 330 S900 500 856 562"/>
               <path class="head" d="M884 550 Q868 556 856 562 Q859 549 856 533"/>
-              <text x="1500" y="306">Parmesan</text><text class="sub" x="1500" y="326">Supplier · Town</text>
+              <text x="1500" y="306">Parmesan</text><text class="sub" x="1500" y="336">Supplier · Town</text>
             </g>
             <g class="callout">
               <path class="line" d="M1488 520 C1420 518 1330 516 1290 522 S1230 532 1194 539"/>
               <path class="head" d="M1223 550 Q1207 543 1194 539 Q1205 532 1214 518"/>
-              <text x="1500" y="526">Pork</text><text class="sub" x="1500" y="546">Farm name · Town</text>
+              <text x="1500" y="526">Pork</text><text class="sub" x="1500" y="556">Farm name · Town</text>
             </g>
             <g class="callout">
               <path class="line" d="M1488 780 C1360 784 1060 786 960 770 S830 720 789 686"/>
               <path class="head" d="M799 715 Q794 698 789 686 Q801 690 818 688"/>
-              <text x="1500" y="786">Tomato Sauce</text><text class="sub" x="1500" y="806">Farm name · Town</text>
+              <text x="1500" y="786">Tomato Sauce</text><text class="sub" x="1500" y="816">Farm name · Town</text>
             </g>
 
             <!-- left side -->
             <g class="callout">
               <path class="line" d="M112 300 C220 296 420 292 520 300 S680 320 727 337"/>
               <path class="head" d="M708 313 Q718 327 727 337 Q714 338 699 345"/>
-              <text x="100" y="306" text-anchor="end">Beef</text><text class="sub" x="100" y="326" text-anchor="end">Farm name · Town</text>
+              <text x="100" y="306" text-anchor="end">Beef</text><text class="sub" x="100" y="336" text-anchor="end">Farm name · Town</text>
             </g>
             <g class="callout">
               <path class="line" d="M112 700 C220 704 440 708 540 700 S690 665 732 646"/>
               <path class="head" d="M702 642 Q719 645 732 646 Q723 656 717 671"/>
-              <text x="100" y="706" text-anchor="end">Breadcrumbs</text><text class="sub" x="100" y="726" text-anchor="end">Bakery · Town</text>
+              <text x="100" y="706" text-anchor="end">Breadcrumbs</text><text class="sub" x="100" y="736" text-anchor="end">Bakery · Town</text>
             </g>
             </g>
           </svg>
@@ -433,7 +411,7 @@
   }
   tabs[0].setAttribute('aria-current', 'true');
 
-  // --- Intro sequence: image, markers, then the existing panel reveal ---
+  // --- Intro sequence: image, then the existing panel reveal ---
   const pad = () => Math.min(72, Math.max(24, innerWidth * 0.05));   // same as --pad
   const sync = (self) => { ready = self.progress === 1; tabsEl.classList.toggle('ready', ready); };
 
@@ -448,9 +426,6 @@
 
   tl
     .fromTo('.hero-title', { yPercent: 0, autoAlpha: 1 }, { yPercent: -180, autoAlpha: 0, duration: 1 }, 0)
-    .fromTo('.marker', { scale: 0, autoAlpha: 0 }, { scale: 1, autoAlpha: 1, duration: 0.35, stagger: 0.13 }, 0.9)
-    .to({}, { duration: 0.45 })
-    .to('.marker', { autoAlpha: 0, duration: 0.35,})   // markers shrink away before the panels rise
     // The first panel slides up, then the other five follow.
     .fromTo('.main', { yPercent: 100 }, { yPercent: 0, duration: 1 }, '>')
     .fromTo('.side .col', { yPercent: 100 }, { yPercent: 0, duration: 1, stagger: 0.12 }, '<0.15')
