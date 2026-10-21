@@ -435,7 +435,7 @@
     .to('.main', { width: '100%', paddingLeft: pad, paddingTop: pad, paddingRight: () => pad() + 48, duration: 1 }, '<')
     // Step 3: the text beside the portrait fades up, then holds long enough to read
     .fromTo('.main .head-text', { autoAlpha: 0, y: 24 }, { autoAlpha: 1, y: 0, duration: 0.6 }, '>')
-    .to({}, { duration: 2.2 });
+    .to({}, { duration: 0.6 });
 
   // --- Dishes: the photo settles in, then each set of callouts plays in turn: its title (if any) fades up,
   // each label fades up together with its arrow, and the set fades away before the next one ---
@@ -462,7 +462,7 @@
     const titles = sets.map((set) => set.dataset.title &&
       dish.querySelector('.dish-pin').appendChild(Object.assign(document.createElement('h2'), { className: 'dish-title', textContent: set.dataset.title })));
     sets.forEach((set, s) => {
-      if (s) t.to([sets[s - 1], titles[s - 1]].filter(Boolean), { autoAlpha: 0, duration: 0.4 }, '+=0.5');   // hold, then clear the previous set
+      if (s) t.to([sets[s - 1], titles[s - 1]].filter(Boolean), { autoAlpha: 0, duration: 0.4 }, '+=0.15');   // briefly hold, then clear the previous set
       if (set.dataset.scale) {   // crop: the frame shrinks around the focus point while the photo stays put
         const k = +set.dataset.scale, w = box.width * k, h = box.height * k;
         const [fx, fy] = (set.dataset.focus || `${cx} ${cy}`).split(' ').map(Number);
