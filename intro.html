@@ -39,9 +39,9 @@
     /* Ingredient close-up headings ("Meatballs") */
     --closeup-title-font: var(--subtitle-font);
     --closeup-title-size: var(--heading-size);
-    /* Big centred story text */
-    --story-font: var(--subtitle-font);
-    --story-size: clamp(1.5rem, 2.8vw, 2.75rem);
+    /* Justified story text after the dish (same size as everyday text) */
+    --story-font: var(--body-font);
+    --story-size: var(--body-size);
     /* Side tab labels */
     --tab-font: var(--subtitle-font);
     --tab-size: .95rem;
@@ -89,11 +89,13 @@
   h2 { font-family: var(--heading-font), "Times New Roman", serif; font-size: var(--heading-size); line-height: 1.1; margin: 0 0 1rem; }
   .content { max-width: 40rem; }
   .spacer { height: 60vh; }
-  /* Story text: big, centred, filling most of one screen */
+  /* Story text: a justified column in the middle of the page, with wide margins either side */
   .story {
-    min-height: 100vh; width: 88%; margin: 0 auto; padding: 8vh 0;
+    min-height: 100vh; width: min(60%, 44rem); margin: 0 auto; padding: 8vh 0;
     display: flex; flex-direction: column; justify-content: center;
-    font: var(--story-size)/1.35 var(--story-font), system-ui; color: #000; text-align: center;
+    font: var(--story-size)/var(--body-leading) var(--story-font), system-ui; color: #000;
+    text-align: justify;   /* straight edges both sides; a short last line sits on the left */
+    hyphens: auto;         /* avoids big gaps between words in justified lines */
   }
   .story p { margin: 0 0 1em; }
   .story p:last-child { margin-bottom: 0; }
