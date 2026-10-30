@@ -190,9 +190,9 @@
     opacity: .5; transition: opacity .3s;   /* half see-through unless its panel is current */
   }
   .tab-icon[aria-current="true"] img { opacity: 1; }
-  /* trial2_icon: the plate is tilted ~15°, turned upright and clipped to its oval */
+  /* meatball_icon (a 635×1000 copy of meatball_jpeg): the plate leans ~5° left, turned upright and clipped to its oval */
   .tab-icon[aria-label="Angelo's"] {
-    --iw: 1303; --ih: 1207; --cx: 845; --cy: 615; --bw: 880; --bh: 1190; --rot: -15deg;
+    --iw: 635; --ih: 1000; --cx: 313; --cy: 463; --bw: 490; --bh: 796; --rot: 5deg;
     --clip: ellipse(50% 50% at 50% 50%);
   }
   /* sando_trial: the sandwich lies ~10° off horizontal, turned to stand vertically like the tabs */
@@ -240,7 +240,7 @@
      .body is what scrolls underneath. Panels follow one another in this order.
      Add or remove <article>s to change the count. -->
 <div id="panels" hidden>
-  <article data-tab="Angelo's" data-tab-icon="images_cap/trial2_icon.jpg">
+  <article data-tab="Angelo's" data-tab-icon="images_cap/meatball_icon.jpg">
     <div class="head">
       <h2>Angelo's</h2>
       <img class="portrait" src="images_cap/juliana1.jpg" alt="Juliana" style="object-position: 55% 35%;">
