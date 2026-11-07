@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Map Prototype</title>
+<style>
+  /* Same colours, fonts and spacing as intro.html */
+  :root {
+    --bg: #1c2227;
+    --p1: #fffaee;
+    --ink: #14191c;
+    --ink2: #370096;              /* the supplier being shown */
+    --faded: #a3a3a3;             /* suppliers already shown, once the next ingredient comes in */
+    --faded-opacity: .5;
+    --muted: rgba(20, 25, 28, .55);
+    --rule: rgba(20, 25, 28, .18);
+    --pad: clamp(24px, 5vw, 72px);
+
+    --body-font: "LightSans";
+    --title-font: "TitleFlare";
+    --subtitle-font: "TitleSans";
+    --body-size: 18px;
+    --body-leading: 1.6;
+    --heading-size: clamp(1.6rem, 3vw, 2.6rem);
+  }
+  @font-face { font-family: "TitleFlare"; src: url("font_cap/titleflare.otf") format("opentype"); font-display: swap; }
+  @font-face { font-family: "TitleSans"; src: url("font_cap/titlesans.otf") format("opentype"); font-display: swap; }
+  @font-face { font-family: "LightSans"; src: url("font_cap/TMT-Limkin-LightSans.otf") format("opentype"); font-display: swap; }
+
+  * { box-sizing: border-box; }
+  html { background: var(--p1); }
+  body { margin: 0; font: var(--body-size)/var(--body-leading) var(--body-font), system-ui, sans-serif; color: var(--ink); }
+
+  /* The page is tall so there's room to scroll; the map stays pinned while the plate is traced.
+     The script sets the real height from the number of ingredients. */
+  .scroller { height: 800vh; }
+  .stage { position: sticky; top: 0; height: 100vh; overflow: hidden; }
+  /* The map outline is painted on a canvas underneath (much faster to move than SVG);
+     the stops and arrows are SVG on top. */
+  #basemap, #map { position: absolute; inset: 0; width: 100%; height: 100%; }
+
+  /* Stops. Each supplier (and the chain behind it) draws in --c: purple while it's being shown, light grey after.
+     ring = we can see where it comes from (a farm, or a stop with more behind it)
+     square = the trail stops here    soft dotted area = we only know roughly where */
+  .restaurant circle { fill: var(--ink); }
+  .supplier circle { fill: var(--p1); stroke: var(--c); stroke-width: 2.5; }
+  .supplier rect { fill: var(--c); }
+  .supplier ellipse { fill: var(--c); fill-opacity: .07; stroke: var(--c); stroke-opacity: .5; stroke-width: 1.5; stroke-dasharray: 1 6; stroke-linecap: round; }
+  .arrow.uncertain .line { stroke-dasharray: 1 8; }
+  .name { font: 16px var(--subtitle-font), system-ui; fill: var(--ink); }
+  .place { font: 13px var(--body-font), system-ui; fill: var(--muted); }
+  .stack { font: 13px var(--body-font), system-ui; fill: var(--c); }   /* the ingredients each supplier provides */
+  /* A thin band of page colour around all map text, so a line passing behind never cuts through the letters */
+  .name, .place, .stack { paint-order: stroke; stroke: var(--p1); stroke-width: 4px; stroke-linejoin: round; }
+
+  /* One thin arrow per supplier, pointing the way the food travels */
+  .arrow path { fill: none; stroke: var(--c); stroke-linecap: round; stroke-linejoin: round; }
+
+  /* Words */
+  .heading {
+    position: absolute; top: var(--pad); left: var(--pad); margin: 0;
+    font: var(--heading-size)/1.1 var(--title-font), "Times New Roman", serif;
+  }
+  .caption {
+    position: absolute; left: var(--pad); bottom: var(--pad); width: min(26rem, 40vw);
+    margin: 0; visibility: hidden;
+  }
+
+  /* The plate list, like an order slip */
+  .receipt {
+    position: absolute; top: var(--pad); right: var(--pad); bottom: var(--pad); width: min(21rem, 32vw);
+    display: flex; flex-direction: column; justify-content: center; font-size: 15px; line-height: 1.3;
+  }
+  .receipt h2 { font: 400 13px var(--subtitle-font), system-ui; letter-spacing: .12em; text-transform: uppercase; margin: 0 0 .6rem; }
+  .legend { color: var(--muted); font-size: 13px; padding-bottom: .7rem; border-bottom: 1px dashed var(--rule); margin-bottom: .5rem; }
+  /* Grouped by supplier: a heading line, then the ingredients it supplies */
+  .group { visibility: hidden; margin-top: .55rem; }
+  .group-head { display: flex; align-items: baseline; gap: .4rem; font: 400 15px var(--subtitle-font), system-ui; }
+  .group-head .dots { flex: 1; border-bottom: 1px dotted var(--rule); transform: translateY(-.25em); min-width: 1rem; }
+  .group-head .place { color: var(--muted); font: 13px var(--body-font), system-ui; white-space: nowrap; }
+  .group-head .mark { color: var(--ink2); width: 1em; text-align: center; }
+  .item {
+    padding: .15rem .4rem .15rem 1.1rem; margin: 0 -.4rem; border-radius: 6px;
+    --hl: 0; background: rgba(55, 0, 150, calc(var(--hl) * .08));
+    visibility: hidden;
+  }
+  .item.chain { color: var(--muted); font-size: 13px; padding-left: 1.8rem; }   /* where a supplier gets it from */
+  .tally { margin-top: .5rem; padding-top: .7rem; border-top: 1px dashed var(--rule); visibility: hidden; }
+  .tally b { font: 400 15px var(--subtitle-font), system-ui; }
+
+  /* Narrow screens: the plate list moves to the bottom */
+  @media (max-width: 760px) {
+    .receipt { top: auto; left: var(--pad); width: auto; height: 46vh; justify-content: flex-start; font-size: 13px; }
+    .caption { display: none; }
+  }
+  .loading { position: absolute; inset: 0; display: grid; place-items: center; color: var(--muted); }
+</style>
+</head>
+<body>
+
+<div class="scroller">
+  <div class="stage">
+    <svg id="map" aria-label="Map of where each ingredient in Angelo's meatballs and French fries comes from"></svg>
+    <h1 class="heading">Meatballs &amp; French Fries</h1>
+    <p class="caption" id="intro">Everything on one plate, traced back as far as we can follow it.</p>
+    <div class="receipt" id="receipt">
+      <h2>One plate</h2>
+      <div class="legend">● traced to a farm &nbsp; ◌ traced to a region &nbsp; ■ stops at a distributor</div>
+      <div id="rows"></div>
+      <div class="tally" id="tally"></div>
+    </div>
+    <div class="loading" id="loading">Loading map…</div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/topojson-client@3/dist/topojson-client.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+<script>
+  gsap.registerPlugin(ScrollTrigger);
+
+  // ============ THE DATA ============
+  // Coordinates are [longitude, latitude]. Where there's no street address yet, the town centre is used.
+  // side: which side of its dot the label sits on.
+  const restaurant = { name: "Angelo's", place: 'Providence, RI', at: [-71.4230, 41.8245], side: 'left' };
+
+  // The plate list, grouped by supplier, in the order it's revealed.
+  //   farm: true   → traced to where it's grown (a ring)
+  //   then: [...]  → where that supplier gets it from, one step further back each time (rings, and a
+  //                  soft area with `area: [width, height]` when we only know roughly where)
+  //   otherwise the trail stops at the supplier (a square)
+  //   say: a caption shown when that stop appears
+  const supplierList = [
+    { name: 'Quality Beef',     place: 'West Warwick, RI', at: [-71.5167, 41.6967], side: 'left',    // 40 Keyes Way
+      items: ['Hamburger'] },
+    { name: 'Restaurant Depot', place: 'Cranston, RI',     at: [-71.4373, 41.7798], side: 'left',
+      items: ['Breadcrumbs', 'Egg', 'Black pepper', 'Fresh garlic', 'Onions', 'Dried oregano'] },
+    { name: 'Del Toro',         place: 'Providence, RI',   at: [-71.4331, 41.8279], side: 'right', list: 'beside',   // 393 Harris Ave
+      items: ['Parsley', 'Basil', 'Potatoes'] },
+    { name: 'Quality Food Co',  place: 'Warwick, RI',      at: [-71.4162, 41.7001], side: 'right',
+      items: ['Oil'] },
+    { name: 'Sysco',            place: 'Plympton, MA',     at: [-70.8145, 41.9534], side: 'right',
+      items: ['Salt', 'Granulated garlic'] },
+    { name: 'Duva',             place: 'Worcester, MA',    at: [-71.8023, 42.2626], side: 'left',
+      items: ['Bread dough'],
+      then: [
+        { name: 'Fantini Bakery', place: 'Haverhill, MA', at: [-71.0773, 42.7762], side: 'right' },
+        { name: 'ADM / Maron Services flour', place: 'wheat from somewhere in the Midwest', at: [-96, 41.5], area: [140, 90],
+          say: "The bread's flour is milled from wheat grown somewhere in the Midwest. We only know roughly where." },
+      ] },
+    { name: 'Stanislaus',       place: 'Modesto, CA',      at: [-120.9800, 37.6200], side: 'right', farm: true,   // 624 Service Rd
+      items: ['Tomatoes'],
+      say: 'Only the tomatoes reach a farm: Stanislaus, a family-owned grower in Modesto, California.' },
+  ];
+
+  // ============ SET-UP ============
+  // The map file is already projected (Albers USA, 975×610), so points use the same projection.
+  const proj = d3.geoAlbersUsa().scale(1300).translate([487.5, 305]);
+  const css = getComputedStyle(document.documentElement);
+  const toGrey = d3.interpolateRgb(css.getPropertyValue('--ink2').trim(), css.getPropertyValue('--faded').trim());
+  const fadedOpacity = +css.getPropertyValue('--faded-opacity');
+  const miles = ([lon1, lat1], [lon2, lat2]) => {   // straight-line distance
+    const r = Math.PI / 180, a = Math.sin((lat2 - lat1) * r / 2) ** 2 +
+      Math.cos(lat1 * r) * Math.cos(lat2 * r) * Math.sin((lon2 - lon1) * r / 2) ** 2;
+    return 3958.8 * 2 * Math.asin(Math.sqrt(a));
+  };
+
+  // Every place on the map is a "stop"; each stop sends food to `to` along one arrow.
+  // A supplier and the chain behind it share one colour and highlight (`owner`).
+  restaurant.xy = proj(restaurant.at);
+  restaurant.state = { a: 0 };
+  const stops = [];   // in the order they appear
+  supplierList.forEach((s) => {
+    s.items = s.items.map((name) => ({ name, from: s }));
+    s.chain = [s, ...(s.then || [])];
+    s.chain.forEach((t, i) => {
+      t.owner = s;
+      t.to = i ? s.chain[i - 1] : restaurant;
+      t.xy = proj(t.at);
+      // Which side the label goes on, so it doesn't cross its own arrow or Angelo's label (which is on the left):
+      //   delivering to the restaurant → on the right, unless its arrow leaves to the right (then on the left)
+      //   further back along a chain   → on the side away from where its arrow leaves
+      const ddx = t.to.xy[0] - t.xy[0], ddy = t.to.xy[1] - t.xy[1], dlen = Math.hypot(ddx, ddy) || 1;
+      if (t.area) { /* centred under its area */ }
+      else if (t.to === restaurant) t.side = miles(t.at, t.to.at) > 2 && ddx / dlen > 0.5 ? 'left' : 'right';
+      else if (Math.abs(ddx) > 0.3 * dlen) t.side = ddx > 0 ? 'left' : 'right';
+      t.local = !t.area && miles(t.at, restaurant.at) < 100;   // nearby: shown in the close-up, labels hide from far out
+      t.shape = t.area ? 'area' : t.farm || i < s.chain.length - 1 ? 'ring' : 'square';
+      t.state = { a: 0, p: 0, cur: 0 };   // appear, arrow drawn, is the newest stop (shows its name)
+      stops.push(t);
+    });
+    s.state.hl = 0;   // highlighted
+    const last = s.chain[s.chain.length - 1];
+    s.mark = last.farm ? '●' : last.area ? '◌' : '■';
+  });
+  const plate = supplierList.flatMap((s) => s.items);
+
+  // ============ THE PLATE LIST ============
+  const rowsEl = document.getElementById('rows');
+  const div = (parent, className, text) => parent.appendChild(Object.assign(document.createElement('div'), { className, textContent: text || '' }));
+  supplierList.forEach((s) => {
+    s.el = div(rowsEl, 'group');
+    s.el.innerHTML = `<div class="group-head"><span>${s.name}</span><span class="dots"></span>` +
+      `<span class="place">${s.place}</span><span class="mark">${s.mark}</span></div>`;
+    s.items.forEach((r) => { r.el = div(s.el, 'item', r.name); r.state = { on: 0 }; });
+    s.chain.slice(1).forEach((t) => { t.el = div(s.el, 'item chain', `↳ ${t.name}, ${t.place}`); });
+  });
+  const count = (m) => plate.filter((r) => r.from.mark === m).length;
+  document.getElementById('tally').innerHTML = `<b>${plate.length} ingredients</b><br>` +
+    `${count('●')} traced to a farm · ${count('◌')} traced to a region · ${count('■')} stop at a distributor`;
+
+  const svg = d3.select('#map');
+
+  d3.json('https://cdn.jsdelivr.net/npm/us-atlas@3/states-albers-10m.json').then((us) => {
+    document.getElementById('loading').remove();
+
+    // ============ DRAW EVERYTHING ONCE; render() ONLY MOVES IT ============
+    // Map: just the outline of the country and faint state lines, painted on a canvas
+    const canvas = Object.assign(document.createElement('canvas'), { id: 'basemap' });
+    svg.node().before(canvas);
+    const ctx = canvas.getContext('2d');
+    const nation = new Path2D(d3.geoPath()(topojson.feature(us, us.objects.nation)));
+    const borders = new Path2D(d3.geoPath()(topojson.mesh(us, us.objects.states, (a, b) => a !== b)));
+    const ink = css.getPropertyValue('--ink').trim();
+    let dpr = 1;
+    function paintMap(k, tx, ty) {
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.setTransform(dpr * k, 0, 0, dpr * k, dpr * tx, dpr * ty);
+      ctx.strokeStyle = ink; ctx.lineJoin = 'round';
+      ctx.globalAlpha = 0.09; ctx.lineWidth = 1 / k; ctx.stroke(borders);   // state lines
+      ctx.globalAlpha = 0.28; ctx.lineWidth = 1.2 / k; ctx.stroke(nation); // country outline
+    }
+
+    const label = (g, s) => {
+      const centred = s.shape === 'area';
+      const x = centred ? 0 : s.side === 'left' ? -13 : 13, anchor = centred ? 'middle' : s.side === 'left' ? 'end' : 'start';
+      const l = g.append('g');
+      const name = l.append('text').attr('class', 'name').attr('x', x).attr('y', 0).attr('text-anchor', anchor).text(s.name);
+      const place = l.append('text').attr('class', 'place').attr('x', x).attr('y', 17).attr('text-anchor', anchor).text(s.place);
+      return { g: l, x, anchor, name, place };
+    };
+
+    stops.forEach((t) => {   // arrows first, so every stop sits on top of them
+      t.arrow = svg.append('g').attr('class', 'arrow' + (t.area ? ' uncertain' : ''));
+      t.line = t.arrow.append('path').attr('class', 'line');
+      // Arrowhead: a small filled triangle
+      t.head = t.arrow.append('path').attr('d', 'M0 0 L-5 -3 L-5 3 Z').style('fill', 'var(--c)').style('stroke', 'none');
+      if (t.area) {   // dotted line: a mask draws on over it, since the dots already use the dash pattern
+        const id = 'reveal-' + Math.random().toString(36).slice(2);
+        t.mask = svg.append('mask').attr('id', id).attr('maskUnits', 'userSpaceOnUse')
+          .append('path').attr('fill', 'none').attr('stroke', '#fff').attr('stroke-width', 8);
+        t.line.attr('mask', `url(#${id})`);
+      }
+      // Whichever path draws on gets a length of 1, so a dash of 1 shown by `1 - progress` reveals it
+      (t.mask || t.line).attr('pathLength', 1).attr('stroke-dasharray', '1 1.01').attr('stroke-dashoffset', 1);
+    });
+    stops.forEach((t) => {
+      t.g = svg.append('g').attr('class', 'supplier');
+      if (t.shape === 'area') t.mark = t.g.append('ellipse');
+      else if (t.shape === 'ring') t.mark = t.g.append('circle').attr('r', 6);
+      else t.mark = t.g.append('rect').attr('x', -6).attr('y', -6).attr('width', 12).attr('height', 12);
+      t.label = label(t.g, t);
+    });
+    // The ingredients each supplier provides, listed under its name — or, with list: 'beside', in a column
+    // to the right of the name (for a supplier whose label would otherwise run into a neighbour's)
+    supplierList.forEach((s) => s.items.forEach((r, j) => {
+      r.line = s.label.g.append('text').attr('class', 'stack').attr('x', s.label.x)
+        .attr('y', s.list === 'beside' ? j * 15 : 36 + j * 15).attr('text-anchor', s.label.anchor).text(r.name);
+    }));
+    function placeBesideLists() {   // needs the label's width, so it runs once the fonts have loaded
+      supplierList.filter((s) => s.list === 'beside').forEach((s) => {
+        s.g.style('display', null);   // hidden stops can't be measured
+        const w = Math.max(s.label.name.node().getComputedTextLength(), s.label.place.node().getComputedTextLength());
+        // to the right of a label on the right, or mirrored to the left of a label on the left
+        s.items.forEach((r) => r.line.attr('x', s.label.anchor === 'end' ? s.label.x - w - 16 : s.label.x + w + 16));
+        if (!s.state.a) s.g.style('display', 'none');
+      });
+    }
+    placeBesideLists();
+    document.fonts.ready.then(placeBesideLists);
+    restaurant.g = svg.append('g').attr('class', 'restaurant');
+    restaurant.g.append('circle').attr('r', 7);
+    restaurant.label = label(restaurant.g, restaurant);   // stays put on its side; the halo keeps it readable over arrows
+
+    // ============ CAMERA: starts close on Providence and only pulls back as far as it needs to ============
+    // Each stop gets a frame: everything shown so far, or the whole country once a faraway stop comes in.
+    const around = (pts, min = 3) => {   // a box around some points, never smaller than `min` map units each way
+      const x0 = Math.min(...pts.map((p) => p[0])), x1 = Math.max(...pts.map((p) => p[0]));
+      const y0 = Math.min(...pts.map((p) => p[1])), y1 = Math.max(...pts.map((p) => p[1]));
+      const m = Math.min(0.8, min / 4);
+      const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, hw = Math.max((x1 - x0) / 2 + m, min), hh = Math.max((y1 - y0) / 2 + m, min);
+      return [[cx - hw, cy - hh], [cx + hw, cy + hh]];
+    };
+    const country = [[0, 0], [975, 610]];
+    // Just two views: New England (every nearby stop), then the whole country once a faraway stop comes in
+    const newEngland = around([restaurant, ...stops.filter((u) => u.local)].map((u) => u.xy));
+    const frames = stops.map((t, i) => (stops.slice(0, i + 1).some((u) => !u.local) ? country : newEngland));
+    const closeFrames = [newEngland];   // the ingredient lists show in this view and fade on the way out
+
+    const receipt = document.getElementById('receipt');
+    let W, H, zooms, closeUp;
+    const fit = ([[x0, y0], [x1, y1]]) => {   // [centre x, centre y, visible width] that fits a box in the free space
+      const r = receipt.getBoundingClientRect(), side = innerWidth > 760;
+      const wide = x1 - x0 > 500;   // the whole country needs less room for labels than the close-up
+      const L = wide ? 60 : 170, T = 130, R = side ? r.left - (wide ? 40 : 170) : W - 40, B = side ? H - (wide ? 150 : 200) : r.top - 30;
+      const k = Math.min((R - L) / (x1 - x0), (B - T) / (y1 - y0));
+      return [(x0 + x1) / 2 - ((L + R) / 2 - W / 2) / k, (y0 + y1) / 2 - ((T + B) / 2 - H / 2) / k, W / k];
+    };
+    function layout() {
+      W = innerWidth; H = innerHeight; dpr = devicePixelRatio || 1;
+      canvas.width = W * dpr; canvas.height = H * dpr;
+      svg.attr('viewBox', `0 0 ${W} ${H}`);
+      const views = frames.map(fit);
+      zooms = views.slice(1).map((v, i) => d3.interpolateZoom(views[i], v));
+      closeUp = Math.max(...closeFrames.map((f) => fit(f)[2]));
+    }
+    const cam = { at: 0 };   // which frame we're on; fractions glide between them
+
+    // ============ RENDER ============
+    function render() {
+      const i = Math.min(Math.floor(cam.at), zooms.length - 1);
+      const [cx, cy, w] = zooms[i](cam.at - i), k = W / w;
+      const tx = W / 2 - k * cx, ty = H / 2 - k * cy;
+      const screen = ([x, y]) => [x * k + tx, y * k + ty];
+      paintMap(k, tx, ty);
+      // From far out the local stops sit on top of each other, so their labels fade away
+      const localLabels = gsap.utils.clamp(0, 1, (300 - w) / 150);
+      // The ingredient names under each supplier only show in the close-up; the plate list keeps them
+      const stacks = gsap.utils.clamp(0, 1, (closeUp * 1.4 - w) / (closeUp * 0.4));
+
+      const [rx, ry] = screen(restaurant.xy);
+      restaurant.g.attr('transform', `translate(${rx},${ry})`).style('opacity', restaurant.state.a);
+      supplierList.forEach((s) => s.items.forEach((r) => r.line.style('opacity', r.state.on * stacks)));
+
+      stops.forEach((t) => {
+        const { a, p } = t.state, { hl } = t.owner.state, [x, y] = screen(t.xy);
+        // Not shown yet: hide it and skip the work
+        t.g.style('display', a ? null : 'none'); t.arrow.style('display', a ? null : 'none');
+        if (!a) return;
+        const colour = toGrey(1 - hl), fade = fadedOpacity + (1 - fadedOpacity) * hl;
+        // The shape fades in; the name and place appear at full strength straight away
+        t.g.style('--c', colour);
+        t.mark.style('opacity', a);
+        if (t.area) {
+          const ex = t.area[0] * k, ey = t.area[1] * k;
+          t.g.select('ellipse').attr('cx', x).attr('cy', y).attr('rx', ex).attr('ry', ey);
+          t.label.g.attr('transform', `translate(${x},${y + ey + 24})`).style('opacity', t.state.cur);
+        } else {
+          t.g.attr('transform', `translate(${x},${y})`);
+          // A stop is named only while it's the newest one on the map; once the next stop comes in, it's
+          // just its dot and arrow. Nearby stops also lose their names from far out, where they bunch up.
+          t.label.g.style('opacity', t.state.cur * (t.local ? localLabels : 1));
+        }
+
+        // Arrow to whoever it supplies, bowed into a gentle upward arc. Every arrow is the same thin line.
+        const width = 2.5, head = 2.5;   // line width, and arrowhead scale
+        const [bx0, by0] = screen(t.to.xy);
+        const dx = bx0 - x, dy = by0 - y, len = Math.hypot(dx, dy) || 1, ux = dx / len, uy = dy / len;
+        const gap = t.to === restaurant ? 12 : 11;
+        const ax = t.area ? x : x + ux * 11, ay = t.area ? y : y + uy * 11, bx = bx0 - ux * gap, by = by0 - uy * gap;
+        let px = -uy, py = ux; if (py > 0) { px = -px; py = -py; }
+        const c = [(ax + bx) / 2 + px * len * 0.22, (ay + by) / 2 + py * len * 0.22];
+        // The line stops inside the arrowhead, so its round end never pokes past the tip
+        const tl0 = Math.hypot(bx - c[0], by - c[1]) || 1, tx0 = (bx - c[0]) / tl0, ty0 = (by - c[1]) / tl0;
+        const ex = bx - tx0 * head * 3.5, ey = by - ty0 * head * 3.5;
+        // A stop right next door (Del Toro is half a mile away) is too close for an arrow to read
+        t.arrow.style('--c', colour).style('opacity', a && len > 34 + head * 5 ? fade : 0);
+        const d = `M${ax} ${ay} Q${c[0]} ${c[1]} ${ex} ${ey}`;
+        t.line.attr('d', d).style('stroke-width', width);
+        // Drawn on by a dash the length of the whole line (pathLength="1", so nothing needs measuring)
+        (t.mask || t.line).attr('d', d).attr('stroke-dashoffset', 1 - p);
+        t.head.attr('transform', `translate(${bx},${by}) rotate(${Math.atan2(ty0, tx0) * 180 / Math.PI}) scale(${head})`)
+          .style('opacity', gsap.utils.clamp(0, 1, (p - 0.92) * 12));
+      });
+    }
+
+    // ============ SCROLL: one stop at a time; a supplier's ingredients follow it ============
+    const tl = gsap.timeline({ paused: true, defaults: { ease: 'none' }, onUpdate: render });
+    const fadeIn = (el, at) => tl.fromTo(el, { autoAlpha: 0, y: 10 }, { autoAlpha: 1, y: 0, duration: 0.3 }, at);
+    let caption = document.getElementById('intro');
+    const stage = document.querySelector('.stage');
+
+    tl.to(restaurant.state, { a: 1, duration: 0.4 });
+    fadeIn(caption, '<');
+    tl.to({}, { duration: 0.6 });
+
+    let prevItem = null, prevOwner = null;
+    stops.forEach((t, i) => {
+      const s = t.owner;
+      // Glide to this stop's frame if it needs a different view
+      if (i && JSON.stringify(frames[i]) !== JSON.stringify(frames[i - 1])) {
+        tl.to(cam, { at: i, duration: t.local ? 1 : 1.4, ease: 'power1.inOut' });
+      } else if (i) {
+        tl.set(cam, { at: i });
+      }
+      if (t.say) {   // swap the caption
+        const el = stage.appendChild(Object.assign(document.createElement('p'), { className: 'caption', textContent: t.say }));
+        tl.to(caption, { autoAlpha: 0, duration: 0.3 }, '<');
+        fadeIn(el, '<0.3');
+        caption = el;
+      }
+      // Names appear at full strength straight away (only the ingredients fade in)
+      if (t === s) {   // a new supplier: it comes forward and the previous one fades back to grey
+        tl.set(s.el, { autoAlpha: 1 }, '>');
+        if (prevItem) tl.to(prevItem.el, { '--hl': 0, duration: 0.3 }, '<');
+        if (prevOwner) tl.to(prevOwner.state, { hl: 0, duration: 0.5 }, '<');
+        tl.to(s.state, { hl: 1, duration: 0.3 }, '<');
+      } else {         // one step further back along the same supplier's chain
+        tl.set(t.el, { autoAlpha: 1 }, '>');
+      }
+      tl.to(t.state, { a: 1, duration: 0.3 }, '<');
+      tl.set(t.state, { cur: 1 }, '<');                                   // its name appears at once
+      if (i) tl.to(stops[i - 1].state, { cur: 0, duration: 0.3 }, '<');   // and the previous stop's name goes
+      tl.to(t.state, { p: 1, duration: t.local ? 0.8 : 1.6 });
+
+      if (t === s) {
+        s.items.forEach((r, j) => {
+          fadeIn(r.el, j ? '>' : '<');
+          tl.to(r.el, { '--hl': 1, duration: 0.3 }, '<');
+          if (j) tl.to(prevItem.el, { '--hl': 0, duration: 0.3 }, '<');
+          tl.to(r.state, { on: 1, duration: 0.3 }, '<');           // and the ingredient joins the list on the map
+          tl.to({}, { duration: 0.35 });
+          prevItem = r;
+        });
+      }
+      tl.to({}, { duration: 0.3 });
+      prevOwner = s;
+    });
+
+    // The tally, then hold
+    tl.to(prevItem.el, { '--hl': 0, duration: 0.3 });
+    fadeIn(document.getElementById('tally'), '<');
+    tl.to({}, { duration: 1.2 });
+
+    // Scroll length: how much scrolling each step takes (lower = quicker). scrub: how long the map takes to catch up.
+    document.querySelector('.scroller').style.height = `${100 + tl.duration() * 30}vh`;
+    layout(); render();
+    ScrollTrigger.create({ animation: tl, trigger: '.scroller', start: 'top top', end: 'bottom bottom', scrub: 0.5 });
+    addEventListener('resize', () => { layout(); render(); });
+  });
+</script>
+</body>
+</html>
