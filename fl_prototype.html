@@ -64,16 +64,16 @@
     font: var(--heading-size)/1.1 var(--title-font), "Times New Roman", serif;
   }
   .caption {
-    position: absolute; left: var(--pad); bottom: var(--pad); width: min(26rem, 40vw);
-    margin: 0; visibility: hidden;
+    position: absolute; top: var(--pad); left: var(--pad); width: min(26rem, 40vw);
+    margin: 0; color: var(--ink); font-size: 19px; visibility: hidden;
   }
 
   /* The plate list, like an order slip */
   .receipt {
     position: absolute; top: var(--pad); right: var(--pad); bottom: var(--pad); width: min(21rem, 32vw);
-    display: flex; flex-direction: column; justify-content: center; font-size: 15px; line-height: 1.3;
+    display: flex; flex-direction: column; justify-content: flex-start; font-size: 15px; line-height: 1.3;
   }
-  .receipt h2 { font: 400 13px var(--subtitle-font), system-ui; letter-spacing: .12em; text-transform: uppercase; margin: 0 0 .6rem; }
+  .receipt h2 { font: 400 20px var(--title-font), "Times New Roman", serif; margin: 0 0 .6rem; }
   .legend { color: var(--muted); font-size: 13px; padding-bottom: .7rem; border-bottom: 1px dashed var(--rule); margin-bottom: .5rem; }
   /* Grouped by supplier: a heading line, then the ingredients it supplies */
   .group { visibility: hidden; margin-top: .55rem; }
@@ -87,8 +87,17 @@
     visibility: hidden;
   }
   .item.chain { color: var(--muted); font-size: 13px; padding-left: 1.8rem; }   /* where a supplier gets it from */
-  .tally { margin-top: .5rem; padding-top: .7rem; border-top: 1px dashed var(--rule); visibility: hidden; }
-  .tally b { font: 400 15px var(--subtitle-font), system-ui; }
+
+  /* Photos sit beside the producer's name on the map. The script puts each one in the first spot near the
+     name where it covers no text, and shrinks it (or leaves it out) when there's no room. Once the story
+     moves on, a photo shrinks to a thumbnail beside its stop's dot and stays.
+     --photo-h is the full height (capped at about a third of the screen); --thumb-h the thumbnail height. */
+  :root { --photo-h: 300px; --thumb-h: 110px; }
+  /* Each photo is laid out once at full size; the script moves and shrinks it with a transform, which the
+     browser can do smoothly without re-laying anything out */
+  .photo { position: absolute; left: 0; top: 0; transform-origin: 0 0; will-change: transform; pointer-events: none; transition: opacity .3s; }
+  .photo.out { opacity: 0; }   /* no room for it just now */
+  .photo img { display: block; width: 100%; height: 100%; object-fit: cover; border-radius: 4px; visibility: hidden; }
 
   /* Narrow screens: the plate list moves to the bottom */
   @media (max-width: 760px) {
@@ -103,13 +112,10 @@
 <div class="scroller">
   <div class="stage">
     <svg id="map" aria-label="Map of where each ingredient in Frank &amp; Laurie's tomato salad comes from"></svg>
-    <h1 class="heading">Tomato Salad</h1>
     <p class="caption" id="intro">Everything in the tomato salad, traced back as far as we can follow it.</p>
     <div class="receipt" id="receipt">
-      <h2>One plate</h2>
-      <div class="legend">● traced to a farm or producer &nbsp; ■ stops at a distributor</div>
+      <h2>Tomato Salad</h2>
       <div id="rows"></div>
-      <div class="tally" id="tally"></div>
     </div>
     <div class="loading" id="loading">Loading map…</div>
   </div>
@@ -133,30 +139,52 @@
   //   then: [...]  → where that supplier gets it from, one step further back each time (rings, and a
   //                  soft area with `area: [width, height]` when we only know roughly where)
   //   otherwise the trail stops at the supplier (a square)
+  //   also: [{ at, area }, ...] more soft areas for the same stop, when it could be in more than one place
   //   say: a caption shown when that stop appears
+  //   photos: [[file, description], ...] shown full size beside that stop's name, all together, then kept
+  //           on the map as small thumbnails beside its dot once the story moves on
   // An ingredient can come from more than one supplier (the tomatoes come from three farms); it's listed
   // under each of them, and counted once in the tally.
   const supplierList = [
     { name: 'Wishing Stone Farm', place: 'Little Compton, RI', at: [-71.1717, 41.5101], side: 'right', farm: true,
       items: ['Tomatoes', 'Garlic', 'Onion'],
+      photos: [['wishing_fl.webp', 'Wishing Stone Farm'], ['wishingtom_fl.webp', 'Tomatoes at Wishing Stone Farm'],
+               ['wishingdog_fl.webp', 'A dog at Wishing Stone Farm']],
       say: 'Wishing Stone is thought to be the oldest organic farm in Rhode Island.' },
     { name: 'Moonrose Farm',      place: 'Rehoboth, MA',        at: [-71.2747, 41.7893], side: 'right', farm: true,   // 88 Mason St
-      items: ['Tomatoes'] },
+      items: ['Tomatoes'],
+      photos: [['moonrose_fl.avif', 'Moonrose Farm'], ['moon2_fl.avif', 'Moonrose Farm']] },
     { name: 'Foggy Notion Farm',  place: 'Johnston, RI',        at: [-71.5410, 41.8439], side: 'left', farm: true,    // 90 Brown Ave
       items: ['Tomatoes', 'Herbs (vary week to week)'],
+      photos: [['farmerfoggy_fl.webp', 'A farmer at Foggy Notion Farm']],
       say: 'The herbs are mostly from Foggy Notion, but change week to week with what the farmers market has.' },
     // TO CONFIRM: Dune Brothers' address (placed in downtown Providence)
     { name: 'Dune Brothers',      place: 'Providence, RI',      at: [-71.4128, 41.8240], side: 'right',
-      items: ['Green crabs'] },
+      items: ['Garum fish sauce'],
+      then: [
+        { name: 'Maine Garum',    place: 'Waldoboro, ME',         at: [-69.3756, 44.0953],    // town centre
+          photos: [['garum_fl.webp', "Maine Garum's fish sauce"], ['garumface_fl.webp', 'Maine Garum']] },
+        { name: 'Shell and Claw', place: 'Brave Boat Harbor, ME', at: [-70.6556, 43.0995], farm: true,
+          photos: [['shellclaw_fl.jpg', 'Shell and Claw']] },
+      ] },
+    // After the Maine stops and before Italy, so the camera only leaves New England once
     { name: "Chefs' Warehouse",   place: 'New Bedford, MA',     at: [-70.9358, 41.6594], side: 'right',               // 2301 Purchase St
-      items: ['Chili flakes'] },
+      items: ['Chili flakes'],
+      then: [
+        // We only know the country, so it's a soft shaded area over each: China (labelled), and India (`also`)
+        // side: 'right' runs its label rightwards from under the middle of the area (centred, it would run into India)
+        { name: 'Chili peppers', place: 'grown somewhere in China or India', at: [103, 35], area: [400, 260], side: 'right',
+          also: [{ at: [79, 22], area: [170, 210] }],
+          say: "The chili flakes are made from peppers grown somewhere in China or India. We don't know where." },
+      ] },
     { name: 'La Calcinara',       place: 'Candia, Ancona, Italy', at: [13.4858, 43.5709], side: 'right', farm: true,  // Via Calcinara 102/a
       items: ['Olive oil'],
+      photos: [['oliveoil_fl.jpg', 'Olive oil from La Calcinara']],
       say: 'The olive oil is made at La Calcinara, a vineyard in Marche, Italy.' },
   ];
 
   // ============ SET-UP ============
-  // One supplier is in Italy, so this map is the whole world (Mercator), not just the US. Its scale is
+  // Suppliers reach Italy and Asia, so this map is the whole world (Mercator), not just the US. Its scale is
   // set so that around New England, map units are about the same size as in the US map prototype.
   const proj = d3.geoMercator().scale(1300 * Math.cos(42 * Math.PI / 180)).translate([0, 0]);
   const css = getComputedStyle(document.documentElement);
@@ -180,6 +208,7 @@
       t.owner = s;
       t.to = i ? s.chain[i - 1] : restaurant;
       t.xy = proj(t.at);
+      (t.also || []).forEach((e) => { e.xy = proj(e.at); });
       // Which side the label goes on, so it doesn't cross its own arrow or the restaurant's label (on the left):
       //   delivering to the restaurant → on the right, unless its arrow leaves to the right (then on the left)
       //   further back along a chain   → on the side away from where its arrow leaves
@@ -187,7 +216,10 @@
       if (t.area) { /* centred under its area */ }
       else if (t.to === restaurant) t.side = miles(t.at, t.to.at) > 2 && ddx / dlen > 0.5 ? 'left' : 'right';
       else if (Math.abs(ddx) > 0.3 * dlen) t.side = ddx > 0 ? 'left' : 'right';
-      t.local = !t.area && miles(t.at, restaurant.at) < 100;   // nearby: shown in the close-up, labels hide from far out
+      // nearby: shown in the close-up, labels hide from far out. A stop behind a faraway one (Shell and Claw,
+      // behind Maine Garum) isn't, so it keeps its label once the camera has pulled back to show both.
+      t.local = !t.area && miles(t.at, restaurant.at) < 100 && (!i || t.to.local);
+      t.regional = !t.area && miles(t.at, restaurant.at) < 500;   // fits the middle view (New England and Maine)
       t.shape = t.area ? 'area' : t.farm || i < s.chain.length - 1 ? 'ring' : 'square';
       t.state = { a: 0, p: 0, cur: 0 };   // appear, arrow drawn, is the newest stop (shows its name)
       stops.push(t);
@@ -196,7 +228,6 @@
     const last = s.chain[s.chain.length - 1];
     s.mark = last.farm ? '●' : last.area ? '◌' : '■';
   });
-  const plate = supplierList.flatMap((s) => s.items);
 
   // ============ THE PLATE LIST ============
   const rowsEl = document.getElementById('rows');
@@ -208,20 +239,21 @@
     s.items.forEach((r) => { r.el = div(s.el, 'item', r.name); r.state = { on: 0 }; });
     s.chain.slice(1).forEach((t) => { t.el = div(s.el, 'item chain', `↳ ${t.name}, ${t.place}`); });
   });
-  // Each ingredient counts once, by the furthest we can trace it (a farm beats a distributor)
-  const best = {};
-  const rank = { '●': 0, '◌': 1, '■': 2 };
-  plate.forEach((r) => { const m = r.from.mark; if (!(r.name in best) || rank[m] < rank[best[r.name]]) best[r.name] = m; });
-  const count = (m) => Object.values(best).filter((v) => v === m).length;
-  document.getElementById('tally').innerHTML = `<b>${Object.keys(best).length} ingredients</b><br>` +
-    [['●', 'traced to a farm or producer'], ['◌', 'traced to a region'], ['■', 'stop at a distributor']]
-      .filter(([m]) => count(m)).map(([m, words]) => `${count(m)} ${words}`).join(' · ');
 
+  // ============ THE PHOTOS ============
+  const stageEl = document.querySelector('.stage');
+  stops.filter((t) => t.photos).forEach((t) => {
+    t.imgs = t.photos.map(([file, alt]) => stageEl.appendChild(Object.assign(document.createElement('div'), { className: 'photo' }))
+      .appendChild(Object.assign(document.createElement('img'), { src: `images_cap/${file}`, alt, decoding: 'async' })));
+    t.imgs.forEach((img) => { img.state = { big: 1 }; });   // 1 = full size, 0 = thumbnail
+  });
+  const allImgs = stops.flatMap((t) => (t.imgs || []).map((img) => [t, img]));   // in the order they appear
+  allImgs.forEach(([t, img], i) => { img.idx = i; img.stopIdx = stops.indexOf(t); });
   const svg = d3.select('#map');
 
   Promise.all([
     d3.json('https://cdn.jsdelivr.net/npm/world-atlas@2/land-50m.json'),        // coastlines
-    d3.json('https://cdn.jsdelivr.net/npm/world-atlas@2/countries-110m.json'),  // borders between countries
+    d3.json('https://cdn.jsdelivr.net/npm/world-atlas@2/countries-50m.json'),   // borders between countries
     d3.json('https://cdn.jsdelivr.net/npm/us-atlas@3/states-10m.json'),         // US state lines
   ]).then(([land, world, us]) => {
     document.getElementById('loading').remove();
@@ -232,22 +264,38 @@
     svg.node().before(canvas);
     const ctx = canvas.getContext('2d');
     const path = d3.geoPath(proj);
-    const nation = new Path2D(path(topojson.feature(land, land.objects.land)));
-    const borders = new Path2D(path(topojson.mesh(world, world.objects.countries, (a, b) => a !== b)) +
-      path(topojson.mesh(us, us.objects.states, (a, b) => a !== b)));
+    // Coastlines as lines (not land shapes), so clipping the detailed set below doesn't add straight edges
+    const nation = new Path2D(path(topojson.mesh(land, land.objects.land)));
+    // A more detailed coastline for the close-ups (New England and Maine). The full-detail world map is big,
+    // so it loads after the page is up, and only the Northeast is kept, to keep it quick to draw.
+    let detail = null;
+    const ne = [proj([-82, 49]), proj([-60, 37])];   // north-west and south-east corners of the area kept
+    const detailPath = d3.geoPath(d3.geoMercator().scale(proj.scale()).translate(proj.translate()).clipExtent(ne));
+    // State and country lines: the whole world, and just the Northeast for the close-ups (so a frame there
+    // doesn't redraw every border on Earth)
+    const borderLines = [topojson.mesh(world, world.objects.countries, (a, b) => a !== b), topojson.mesh(us, us.objects.states, (a, b) => a !== b)];
+    const borders = new Path2D(borderLines.map(path).join(''));
+    const bordersNE = new Path2D(borderLines.map(detailPath).join(''));
     const ink = css.getPropertyValue('--ink').trim();
-    let dpr = 1;
+    let dpr = 1, painted = '';
     function paintMap(k, tx, ty) {
+      const at = `${k} ${tx} ${ty} ${!!detail}`;
+      if (at === painted) return;   // the camera hasn't moved: nothing to repaint
+      painted = at;
       ctx.setTransform(1, 0, 0, 1, 0, 0);
       ctx.clearRect(0, 0, canvas.width, canvas.height);
       ctx.setTransform(dpr * k, 0, 0, dpr * k, dpr * tx, dpr * ty);
       ctx.strokeStyle = ink; ctx.lineJoin = 'round';
-      ctx.globalAlpha = 0.09; ctx.lineWidth = 1 / k; ctx.stroke(borders);   // state lines
-      ctx.globalAlpha = 0.28; ctx.lineWidth = 1.2 / k; ctx.stroke(nation); // country outline
+      // Coastline: the detailed one fades in as the camera closes in on New England, the coarse one fades out
+      const d = detail ? gsap.utils.clamp(0, 1, (300 - W / k) / 100) : 0;
+      ctx.globalAlpha = 0.09; ctx.lineWidth = 1 / k; ctx.stroke(d === 1 ? bordersNE : borders);
+      ctx.lineWidth = 0.6 / k;
+      if (d < 1) { ctx.globalAlpha = 0.3 * (1 - d); ctx.stroke(nation); }
+      if (d > 0) { ctx.globalAlpha = 0.3 * d; ctx.stroke(detail); }
     }
 
     const label = (g, s) => {
-      const centred = s.shape === 'area';
+      const centred = s.shape === 'area' && !s.side;
       const x = centred ? 0 : s.side === 'left' ? -13 : 13, anchor = centred ? 'middle' : s.side === 'left' ? 'end' : 'start';
       const l = g.append('g');
       const name = l.append('text').attr('class', 'name').attr('x', x).attr('y', 0).attr('text-anchor', anchor).text(s.name);
@@ -271,7 +319,10 @@
     });
     stops.forEach((t) => {
       t.g = svg.append('g').attr('class', 'supplier');
-      if (t.shape === 'area') t.mark = t.g.append('ellipse');
+      if (t.shape === 'area') {
+        (t.also || []).forEach((e) => { e.mark = t.g.append('ellipse'); });   // drawn first, so the labelled area sits on top
+        t.mark = t.g.append('ellipse');
+      }
       else if (t.shape === 'ring') t.mark = t.g.append('circle').attr('r', 6);
       else t.mark = t.g.append('rect').attr('x', -6).attr('y', -6).attr('width', 12).attr('height', 12);
       t.label = label(t.g, t);
@@ -306,14 +357,21 @@
       const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, hw = Math.max((x1 - x0) / 2 + m, min), hh = Math.max((y1 - y0) / 2 + m, min);
       return [[cx - hw, cy - hh], [cx + hw, cy + hh]];
     };
-    // Just two views: New England (every nearby stop), then out across the Atlantic once a faraway stop comes in.
+    // Three views: New England (every nearby stop), then up to Maine once a stop there comes in, then out
+    // across the Atlantic once a faraway stop comes in.
     // The wide view frames every stop with room to spare, and is never flatter than about 3:1.
-    const all = around([restaurant, ...stops].map((u) => u.xy));
+    // (a soft area counts by its whole extent, so the wide view shows all of it)
+    const extent = (u) => (u.area ? [u, ...(u.also || [])].flatMap((e) => [[e.xy[0] - e.area[0], e.xy[1] - e.area[1]], [e.xy[0] + e.area[0], e.xy[1] + e.area[1]]]) : [u.xy]);
+    const all = around([restaurant, ...stops].flatMap(extent));
     const hw = (all[1][0] - all[0][0]) / 2 * 1.15, hh = Math.max((all[1][1] - all[0][1]) / 2 * 1.4, hw * 0.35);
     const acx = (all[0][0] + all[1][0]) / 2, acy = (all[0][1] + all[1][1]) / 2;
     const country = [[acx - hw, acy - hh], [acx + hw, acy + hh]];
     const newEngland = around([restaurant, ...stops.filter((u) => u.local)].map((u) => u.xy));
-    const frames = stops.map((t, i) => (stops.slice(0, i + 1).some((u) => !u.local) ? country : newEngland));
+    const region = around([restaurant, ...stops.filter((u) => u.regional)].map((u) => u.xy));
+    const frames = stops.map((t, i) => {
+      const shown = stops.slice(0, i + 1);
+      return shown.some((u) => !u.regional) ? country : shown.some((u) => !u.local) ? region : newEngland;
+    });
     const closeFrames = [newEngland];   // the ingredient lists show in this view and fade on the way out
 
     const receipt = document.getElementById('receipt');
@@ -321,14 +379,17 @@
     const fit = ([[x0, y0], [x1, y1]]) => {   // [centre x, centre y, visible width] that fits a box in the free space
       const r = receipt.getBoundingClientRect(), side = innerWidth > 760;
       const wide = x1 - x0 > 500;   // the whole country needs less room for labels than the close-up
-      const L = wide ? 60 : 170, T = 130, R = side ? r.left - (wide ? 40 : 170) : W - 40, B = side ? H - (wide ? 150 : 200) : r.top - 30;
+      // (L leaves room on the left for the restaurant's name; R, room for a label running right from far stops)
+      const L = wide ? 150 : 170, T = 130, R = side ? r.left - (wide ? 160 : 170) : W - 40, B = side ? H - (wide ? 150 : 200) : r.top - 30;
       const k = Math.min((R - L) / (x1 - x0), (B - T) / (y1 - y0));
       return [(x0 + x1) / 2 - ((L + R) / 2 - W / 2) / k, (y0 + y1) / 2 - ((T + B) / 2 - H / 2) / k, W / k];
     };
     function layout() {
       W = innerWidth; H = innerHeight; dpr = devicePixelRatio || 1;
-      canvas.width = W * dpr; canvas.height = H * dpr;
+      canvas.width = W * dpr; canvas.height = H * dpr; painted = '';
       svg.attr('viewBox', `0 0 ${W} ${H}`);
+      allImgs.forEach(([, img]) => sizePhoto(img));
+      measureFixed();
       const views = frames.map(fit);
       zooms = views.slice(1).map((v, i) => d3.interpolateZoom(views[i], v));
       closeUp = Math.max(...closeFrames.map((f) => fit(f)[2]));
@@ -349,10 +410,12 @@
 
       const [rx, ry] = screen(restaurant.xy);
       restaurant.g.attr('transform', `translate(${rx},${ry})`).style('opacity', restaurant.state.a);
+      restaurant.sx = restaurant.lx = rx; restaurant.sy = restaurant.ly = ry;   // its dot, and where its label hangs from
       supplierList.forEach((s) => s.items.forEach((r) => r.line.style('opacity', r.state.on * stacks)));
 
       stops.forEach((t) => {
         const { a, p } = t.state, { hl } = t.owner.state, [x, y] = screen(t.xy);
+        t.sx = t.lx = x; t.sy = t.ly = y;   // for placing photos: its dot, and where its label hangs from
         // Not shown yet: hide it and skip the work
         t.g.style('display', a ? null : 'none'); t.arrow.style('display', a ? null : 'none');
         if (!a) return;
@@ -362,8 +425,14 @@
         t.mark.style('opacity', a);
         if (t.area) {
           const ex = t.area[0] * k, ey = t.area[1] * k;
-          t.g.select('ellipse').attr('cx', x).attr('cy', y).attr('rx', ex).attr('ry', ey);
-          t.label.g.attr('transform', `translate(${x},${y + ey + 24})`).style('opacity', t.state.cur);
+          t.mark.attr('cx', x).attr('cy', y).attr('rx', ex).attr('ry', ey);
+          (t.also || []).forEach((e) => {
+            const [ax, ay] = screen(e.xy);
+            e.mark.attr('cx', ax).attr('cy', ay).attr('rx', e.area[0] * k).attr('ry', e.area[1] * k).style('opacity', a);
+          });
+          // Label under the area: centred, or (with a side) running out that way from its middle
+          t.ly = y + ey + 24;
+          t.label.g.attr('transform', `translate(${x},${t.ly})`).style('opacity', t.state.cur);
         } else {
           t.g.attr('transform', `translate(${x},${y})`);
           // A stop is named only while it's the newest one on the map; once the next stop comes in, it's
@@ -391,6 +460,136 @@
         t.head.attr('transform', `translate(${bx},${by}) rotate(${Math.atan2(ty0, tx0) * 180 / Math.PI}) scale(${head})`)
           .style('opacity', gsap.utils.clamp(0, 1, (p - 0.92) * 12));
       });
+      placePhotos(w);
+    }
+
+    // ============ PHOTOS: beside the producer's name, wherever they cover no text ============
+    const photoH = parseFloat(css.getPropertyValue('--photo-h')) || 300;
+    const thumbH = parseFloat(css.getPropertyValue('--thumb-h')) || 110;
+    allImgs.forEach(([, img]) => img.addEventListener('load', () => { sizePhoto(img); render(); }));   // once its shape is known
+    // Each photo is laid out once at full size; moving and shrinking it after that is just a transform
+    function sizePhoto(img) {
+      img.ratio = img.naturalWidth ? img.naturalWidth / img.naturalHeight : 4 / 3;
+      img.base = Math.min(photoH, H * 0.36);
+      Object.assign(img.parentNode.style, { width: `${img.base * img.ratio}px`, height: `${img.base}px` });
+    }
+    // Every bit of map text, measured once (relative to where its label hangs from), so placing the photos
+    // never makes the browser stop and measure the page mid-scroll
+    const textBoxes = [restaurant, ...stops].flatMap((u) => u.label.g.selectAll('text').nodes().map((el) => ({ el, u, box: null })));
+    document.fonts.ready.then(() => { textBoxes.forEach((tb) => { tb.box = null; }); render(); });   // real font, real sizes
+    const textAt = (tb, m) => {
+      if (!tb.box) {   // can't be measured while hidden, so it's measured the first time it shows
+        try { const b = tb.el.getBBox(); if (b.width) tb.box = { l: b.x, t: b.y, r: b.x + b.width, b: b.y + b.height }; } catch (e) { /* not drawn yet */ }
+      }
+      const b = tb.box;
+      return b && { l: tb.u.lx + b.l - m, t: tb.u.ly + b.t - m, r: tb.u.lx + b.r + m, b: tb.u.ly + b.b + m };
+    };
+    // The plate list and captions don't move, so they're measured once per layout too
+    let fixedBoxes = [];
+    function measureFixed() {
+      const o = stageEl.getBoundingClientRect();
+      const rel = (el) => { const r = el.getBoundingClientRect(); return { l: r.left - o.left - 12, t: r.top - o.top - 12, r: r.right - o.left + 12, b: r.bottom - o.top + 12 }; };
+      fixedBoxes = [{ el: null, box: rel(receipt) }, ...[...document.querySelectorAll('.caption')].map((el) => ({ el, box: rel(el) }))];
+    }
+    // Whether something is showing, from the styles the animation sets (no measuring needed)
+    const on = (el) => { const v = el.style.visibility; return !!v && v !== 'hidden' && el.style.opacity !== '0'; };
+    const shownAt = (el) => {   // how visible an SVG element is, counting the groups it sits in
+      let o = 1;
+      for (let n = el; n && n !== svg.node(); n = n.parentNode) {
+        if (n.style.display === 'none') return 0;
+        if (n.style.opacity !== '') o *= +n.style.opacity;
+      }
+      return o;
+    };
+    const hits = (a, b) => a.l < b.r && b.l < a.r && a.t < b.b && b.t < a.b;
+    function placePhotos(zoomW) {
+      // Photos shrink as the camera pulls back, as if they were part of the map (down to about half size)
+      const zf = gsap.utils.clamp(0.45, 1, Math.sqrt(closeUp / zoomW));
+      allImgs.forEach(([, img]) => { if (!on(img)) img.pref = null; });   // gone: it finds a fresh spot when it's back
+      // The full-size photos get first pick of the space (a stop's own photos in order), then the thumbnails, newest first
+      const live = allImgs.filter(([, img]) => on(img))
+        .sort(([, a], [, b]) => b.state.big - a.state.big || b.stopIdx - a.stopIdx || a.idx - b.idx);
+      // Everything a photo must keep clear of: the plate list, the caption, and every bit of text on the map
+      const blocks = fixedBoxes.filter((f) => !f.el || on(f.el)).map((f) => f.box);
+      if (live.length) textBoxes.forEach((tb) => { if (shownAt(tb.el) > 0.02) { const b = textAt(tb, 6); if (b) blocks.push(b); } });
+      // ...and the dots, so a thumbnail never hides a stop
+      if (live.length) [restaurant, ...stops.filter((u) => u.state.a)].forEach((u) => blocks.push({ l: u.sx - 10, t: u.sy - 10, r: u.sx + 10, b: u.sy + 10 }));
+
+      const fits = (r) => r.l >= 8 && r.t >= 8 && r.r <= W - 8 && r.b <= H - 8 && !blocks.some((b) => hits(r, b));
+      const placed = new Map();   // each stop's photos placed so far this frame, so its next one can sit beside them
+
+      live.forEach(([t, img]) => {
+        const ratio = img.ratio || 4 / 3;
+        // Its size: full while its stop is being shown, a thumbnail once the story moves on, and smaller from far out
+        const big = Math.min(photoH, H * 0.36), small = Math.min(thumbH, H * 0.15);
+        const size = (small + (big - small) * img.state.big) * zf;
+        let spot = null;
+        for (const s of [1, 0.8, 0.6, 0.45]) {   // that size if there's room for it nearby, otherwise a bit smaller
+          const h = size * s, w = h * ratio;
+          const at = (x, y) => ({ x, y, w, h, s, l: x, t: y, r: x + w, b: y + h });
+          // The nearest free space to a spot: rings of growing size around it, so it slides only as far as it must
+          const nearest = (o) => {
+            for (let r = 4; r < 450; r *= 1.25) {
+              for (let a = 0; a < 16; a++) { const c = at(o.x + r * Math.cos(a * Math.PI / 8), o.y + r * Math.sin(a * Math.PI / 8)); if (fits(c)) return c; }
+            }
+            return null;
+          };
+          let want;
+          if (img.pref) {   // already on the map: stay put relative to its dot (it shrinks towards the dot)
+            want = [at(t.sx + img.pref.nx * h, t.sy + img.pref.ny * h)];
+          } else {          // just appeared: beside its sister photos, or beside the name, the side the name runs out to first
+            let lab = null;   // the producer's name (and place, and ingredients) as one box; just its dot if the name is hidden
+            textBoxes.forEach((tb) => {
+              if (tb.u !== t || shownAt(tb.el) <= 0.02) return;
+              const r = textAt(tb, 0);
+              if (r) lab = lab ? { l: Math.min(lab.l, r.l), t: Math.min(lab.t, r.t), r: Math.max(lab.r, r.r), b: Math.max(lab.b, r.b) } : r;
+            });
+            lab = lab || { l: t.sx - 8, r: t.sx + 8, t: t.sy - 8, b: t.sy + 8 };
+            const g = 14, outward = t.label.anchor !== 'end';
+            const right = [[lab.r + g, lab.t], [lab.r + g, lab.b - h]], left = [[lab.l - g - w, lab.t], [lab.l - g - w, lab.b - h]];
+            want = [...(placed.get(t) || []).flatMap((p) => [[p.r + 10, p.t], [p.l - 10 - w, p.t], [p.l, p.b + 10], [p.l, p.t - 10 - h]]),
+              ...(outward ? right : left), ...(outward ? left : right),
+              [lab.l, lab.t - g - h], [lab.r - w, lab.t - g - h], [lab.l, lab.b + g], [lab.r - w, lab.b + g]].map(([x, y]) => at(x, y));
+          }
+          spot = want.find(fits) || nearest(want[0]);
+          if (spot) break;
+        }
+        // Remember where it ended up, relative to its dot and its own size, so next frame starts from there
+        if (spot) img.pref = { nx: (spot.x - t.sx) / spot.h, ny: (spot.y - t.sy) / spot.h };
+        img.target = spot && { nx: img.pref.nx, ny: img.pref.ny, s: spot.s, size };   // null = no room just now
+        if (spot) {
+          placed.set(t, [...(placed.get(t) || []), spot]);
+          blocks.push({ l: spot.l - 10, t: spot.t - 10, r: spot.r + 10, b: spot.b + 10 });   // keep the other photos off it
+        }
+      });
+      glide(performance.now());
+    }
+
+    // Photos glide to a new spot (or size) rather than jumping, and fade out when there's no room
+    let lastGlide = 0, glideFrame = 0;
+    function glide(now) {
+      const step = 1 - Math.exp(-Math.min(now - lastGlide, 50) / 90);   // closes most of the gap in about a fifth of a second
+      lastGlide = now;
+      let moving = false;
+      allImgs.forEach(([t, img]) => {
+        const wrap = img.parentNode, goal = img.target;
+        if (!on(img)) { img.cur = null; return; }
+        wrap.classList.toggle('out', !goal);   // no room anywhere: fade out rather than cover text
+        if (!goal) { img.wasOut = true; return; }
+        if (!img.cur || img.wasOut) img.cur = { ...goal };   // just appeared: straight to its spot
+        else {
+          // Only sliding out of the way eases; shrinking with the zoom and the story follows the map exactly
+          img.cur.size = goal.size;
+          for (const key of ['nx', 'ny', 's']) {
+            img.cur[key] += (goal[key] - img.cur[key]) * step;
+            if (Math.abs(goal[key] - img.cur[key]) > 0.002) moving = true; else img.cur[key] = goal[key];
+          }
+        }
+        img.wasOut = false;
+        const h = img.cur.size * img.cur.s;
+        wrap.style.transform = `translate3d(${t.sx + img.cur.nx * h}px, ${t.sy + img.cur.ny * h}px, 0) scale(${h / img.base})`;
+      });
+      if (moving && !glideFrame) glideFrame = requestAnimationFrame((time) => { glideFrame = 0; glide(time); });
     }
 
     // ============ SCROLL: one stop at a time; a supplier's ingredients follow it ============
@@ -403,7 +602,7 @@
     fadeIn(caption, '<');
     tl.to({}, { duration: 0.6 });
 
-    let prevItem = null, prevOwner = null;
+    let prevItem = null, prevOwner = null, shownPhotos = [];
     stops.forEach((t, i) => {
       const s = t.owner;
       // Glide to this stop's frame if it needs a different view
@@ -430,6 +629,10 @@
       tl.to(t.state, { a: 1, duration: 0.3 }, '<');
       tl.set(t.state, { cur: 1 }, '<');                                   // its name appears at once
       if (i) tl.to(stops[i - 1].state, { cur: 0, duration: 0.3 }, '<');   // and the previous stop's name goes
+      // Photos: the ones on show shrink to thumbnails when a new supplier (or the next photos) comes in;
+      // this stop's all fade in together, full size
+      if (shownPhotos.length && (t === s || t.imgs)) { shownPhotos.forEach((img) => tl.to(img.state, { big: 0, duration: 0.5 }, '<')); shownPhotos = []; }
+      if (t.imgs) { t.imgs.forEach((img) => fadeIn(img, '<')); shownPhotos = t.imgs; }
       tl.to(t.state, { p: 1, duration: t.local ? 0.8 : 1.6 });
 
       if (t === s) {
@@ -446,16 +649,20 @@
       prevOwner = s;
     });
 
-    // The tally, then hold
+    // Finish the final ingredient, then hold
     tl.to(prevItem.el, { '--hl': 0, duration: 0.3 });
-    fadeIn(document.getElementById('tally'), '<');
     tl.to({}, { duration: 1.2 });
 
     // Scroll length: how much scrolling each step takes (lower = quicker). scrub: how long the map takes to catch up.
     document.querySelector('.scroller').style.height = `${100 + tl.duration() * 30}vh`;
     layout(); render();
-    ScrollTrigger.create({ animation: tl, trigger: '.scroller', start: 'top top', end: 'bottom bottom', scrub: 0.5 });
+    ScrollTrigger.create({ animation: tl, trigger: '.scroller', start: 'top top', end: 'bottom bottom', scrub: 0.8 });
     addEventListener('resize', () => { layout(); render(); });
+
+    d3.json('https://cdn.jsdelivr.net/npm/world-atlas@2/land-10m.json').then((land10) => {
+      detail = new Path2D(detailPath(topojson.mesh(land10, land10.objects.land)));
+      render();
+    });
   });
 </script>
 </body>
