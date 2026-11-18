@@ -111,6 +111,7 @@
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/topojson-client@3/dist/topojson-client.min.js"></script>
+<script src="data/ne_hires.js"></script>   <!-- detailed outlines around Rhode Island -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
 <script>
@@ -209,13 +210,39 @@
     const borders = new Path2D(d3.geoPath()(topojson.mesh(us, us.objects.states, (a, b) => a !== b)));
     const ink = css.getPropertyValue('--ink').trim();
     let dpr = 1;
-    function paintMap(k, tx, ty) {
+    // ============ DETAILED OUTLINES AROUND RHODE ISLAND ============
+    // data/ne_hires.js has much more detailed coastline and state borders for the area around Rhode Island
+    // (from the US Census Bureau's 1:500,000 state outlines). As the camera closes in, they fade in there in
+    // place of the simpler lines; outside that area the map is unchanged.
+    const hires = window.NE_HIRES && (() => {
+      const toPath = (lines) => new Path2D(lines.map((l) => {
+        let d = '';
+        for (let i = 0; i < l.length; i += 2) { const p = proj([l[i], l[i + 1]]); if (p) d += `${d ? 'L' : 'M'}${p[0]} ${p[1]}`; }
+        return d;
+      }).join(''));
+      const [w, s, e, n] = NE_HIRES.box, edge = [], N = 24;   // the area it covers, as a shape on this map
+      for (let i = 0; i <= N; i++) edge.push([w + (e - w) * i / N, n]);
+      for (let i = 0; i <= N; i++) edge.push([e, n - (n - s) * i / N]);
+      for (let i = 0; i <= N; i++) edge.push([e - (e - w) * i / N, s]);
+      for (let i = 0; i <= N; i++) edge.push([w, s + (n - s) * i / N]);
+      return { coast: toPath(NE_HIRES.coast), borders: toPath(NE_HIRES.borders), area: new Path2D(`M${edge.map((p) => proj(p).join(' ')).join('L')}Z`) };
+    })();
+    function paintHires(k, coastAlpha, coastWidth) {   // drawn last, over the rest of the map
+      const a = hires ? gsap.utils.clamp(0, 1, (400 - W / k) / 150) : 0;   // all the way in once the view is under 250 map units wide
+      if (!a) return;
+      ctx.globalCompositeOperation = 'destination-out'; ctx.globalAlpha = a; ctx.fillStyle = '#000';
+      ctx.fill(hires.area);   // fade the simpler lines out in that area...
+      ctx.globalCompositeOperation = 'source-over';
+      ctx.globalAlpha = 0.09 * a; ctx.lineWidth = 1 / k; ctx.stroke(hires.borders);   // ...and the detailed ones in
+      ctx.globalAlpha = coastAlpha * a; ctx.lineWidth = coastWidth / k; ctx.stroke(hires.coast);
+    }    function paintMap(k, tx, ty) {
       ctx.setTransform(1, 0, 0, 1, 0, 0);
       ctx.clearRect(0, 0, canvas.width, canvas.height);
       ctx.setTransform(dpr * k, 0, 0, dpr * k, dpr * tx, dpr * ty);
       ctx.strokeStyle = ink; ctx.lineJoin = 'round';
       ctx.globalAlpha = 0.09; ctx.lineWidth = 1 / k; ctx.stroke(borders);   // state lines
       ctx.globalAlpha = 0.28; ctx.lineWidth = 1.2 / k; ctx.stroke(nation); // country outline
+      paintHires(k, 0.28, 1.2);
     }
 
     const label = (g, s) => {
