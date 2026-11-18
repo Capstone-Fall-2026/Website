@@ -64,7 +64,7 @@
     font: var(--heading-size)/1.1 var(--title-font), "Times New Roman", serif;
   }
   .caption {
-    position: absolute; top: var(--pad); left: var(--pad); width: min(26rem, 40vw);
+    position: absolute; top: calc(var(--pad) - 10px); left: var(--pad); width: min(26rem, 40vw);
     margin: 0; color: var(--ink); font-size: 19px; visibility: hidden;
   }
 
@@ -201,7 +201,8 @@
     { caption: 'The wheat used to make the flour in Angelo’s bread comes from ADM/Maron Services Flour, grown “somewhere in the Midwest.”', stops: [duva.chain[2]] },
     { caption: 'This flour is used to make an Italian Par Bake loaf in Fantini Bakery, a New England-based bakery founded in 1902 which makes the bread dough in house.', stops: [duva.chain[1]] },
     { caption: 'Fantini delivers the bread dough to Duva and Duva ships to Angelo’s. TK about Duva.', stops: [duva.chain[0]] },
-    { caption: 'The hamburger, parsley, basil, potatoes, and oil for the dish come from local New England distributors. Jamie has the personal contact information for each of these suppliers, a product of having sourced from them for generations.', stops: [qualityBeef.chain[0], delToro.chain[0], qualityFood.chain[0]] },
+    { caption: 'The hamburger, parsley, basil, potatoes, and oil for the dish come from local New England distributors.', stops: [qualityBeef.chain[0], delToro.chain[0], qualityFood.chain[0]] },
+    { caption: 'Jamie has the personal contact information for each of these suppliers, a product of having sourced from them for generations.', stops: [qualityBeef.chain[0], delToro.chain[0], qualityFood.chain[0]] },
     { caption: 'The remainder of the ingredients, including breadcrumbs, eggs, onions, and some spices come from national wholesalers Sysco and Restaurant Depot.', stops: [sysco.chain[0], restaurantDepot.chain[0]] },
     { caption: 'Explanation of Sysco/Depot: TK.', stops: [] },
   ];
@@ -243,8 +244,7 @@
       const x = centred ? 0 : s.side === 'left' ? -13 : 13, anchor = centred ? 'middle' : s.side === 'left' ? 'end' : 'start';
       const l = g.append('g');
       const name = l.append('text').attr('class', 'name').attr('x', x).attr('y', 0).attr('text-anchor', anchor).text(s.name);
-      const place = l.append('text').attr('class', 'place').attr('x', x).attr('y', 17).attr('text-anchor', anchor).text(s.place);
-      return { g: l, x, anchor, name, place };
+      return { g: l, x, anchor, name };
     };
 
     stops.forEach((t) => {   // arrows first, so every stop sits on top of them
@@ -272,12 +272,12 @@
     // to the right of the name (for a supplier whose label would otherwise run into a neighbour's)
     supplierOrder.forEach((s) => s.items.forEach((r, j) => {
       r.line = s.label.g.append('text').attr('class', 'stack').attr('x', s.label.x)
-        .attr('y', s.list === 'beside' ? j * 15 : 36 + j * 15).attr('text-anchor', s.label.anchor).text(r.name);
+        .attr('y', s.list === 'beside' ? j * 15 : 18 + j * 15).attr('text-anchor', s.label.anchor).text(r.name);
     }));
     function placeBesideLists() {   // needs the label's width, so it runs once the fonts have loaded
       supplierOrder.filter((s) => s.list === 'beside').forEach((s) => {
         s.g.style('display', null);   // hidden stops can't be measured
-        const w = Math.max(s.label.name.node().getComputedTextLength(), s.label.place.node().getComputedTextLength());
+        const w = s.label.name.node().getComputedTextLength();
         // to the right of a label on the right, or mirrored to the left of a label on the left
         s.items.forEach((r) => r.line.attr('x', s.label.anchor === 'end' ? s.label.x - w - 16 : s.label.x + w + 16));
         if (!s.state.a) s.g.style('display', 'none');
