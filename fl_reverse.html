@@ -160,10 +160,18 @@
       say: 'The herbs are mostly from Foggy Notion, but change week to week with what the farmers market has.' },
     // TO CONFIRM: Dune Brothers' address (placed in downtown Providence)
     { name: 'Dune Brothers',      place: 'Providence, RI',      at: [-71.4128, 41.8240], side: 'right',
-      items: ['Garum fish sauce'],
+      items: ['Green crabs'],
       then: [
-        { name: 'Maine Garum',    place: 'Waldoboro, ME',         at: [-69.3756, 44.0953],    // town centre
-          photos: [['garum_fl.webp', "Maine Garum's fish sauce"], ['garumface_fl.webp', 'Maine Garum']] },
+        // A fishing boat, so it's placed out in the middle of the bay (marked as the source, like a farm)
+        { name: 'The Ellen Marie', place: 'fishermen in Narragansett Bay, RI', at: [-71.3600, 41.6200], farm: true,
+          say: "Dune Brothers' green crabs are caught in Narragansett Bay by the fishermen of the Ellen Marie." },
+      ] },
+    // Sends its garum straight to the restaurant (after the nearby suppliers, so the camera only heads up to
+    // Maine once)
+    { name: 'Maine Garum',        place: 'Waldoboro, ME',       at: [-69.3756, 44.0953], side: 'right',               // town centre
+      items: ['Garum fish sauce'],
+      photos: [['garum_fl.webp', "Maine Garum's fish sauce"], ['garumface_fl.webp', 'Maine Garum']],
+      then: [
         { name: 'Shell and Claw', place: 'Brave Boat Harbor, ME', at: [-70.6556, 43.0995], farm: true,
           photos: [['shellclaw_fl.jpg', 'Shell and Claw']] },
       ] },
