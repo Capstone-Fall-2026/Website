@@ -195,11 +195,6 @@
     --iw: 635; --ih: 1000; --cx: 313; --cy: 463; --bw: 490; --bh: 796; --rot: 5deg;
     --clip: ellipse(50% 50% at 50% 50%);
   }
-  /* sando_trial: the sandwich lies ~10° off horizontal, turned to stand vertically like the tabs */
-  .tab-icon[aria-label="Geoff's"] {
-    --iw: 1199; --ih: 691; --cx: 594; --cy: 345; --bw: 510; --bh: 1120; --rot: 80deg;
-    --clip: inset(0 round 50% / 25%);
-  }
 
   /* ---------- Dish: photo stays put while each label and its arrow fade in on scroll ---------- */
   .dish { position: relative; height: 600vh; width: calc(100vw - var(--pad) - var(--pad-r)); }
@@ -236,7 +231,7 @@
 
 <nav class="tabs" id="tabs" aria-label="Panels"></nav>
 
-<!-- WRITE YOUR SIX PANELS HERE, ONCE. .head shows in the strip and at the top of each panel;
+<!-- WRITE YOUR PANELS HERE, ONCE. .head shows in the strip and at the top of each panel;
      .body is what scrolls underneath. Panels follow one another in this order.
      Add or remove <article>s to change the count. -->
 <div id="panels" hidden>
@@ -334,25 +329,26 @@
       </div>
       <p>The rest of panel 1 goes here. It scrolls like a normal page, smoothed by Lenis.</p><div class="spacer"></div><p>More of panel 1…</p><div class="spacer"></div></div>
   </article>
-  <article data-tab="Geoff's" data-tab-icon="images_cap/sando_trial.jpg">
-    <div class="head"><h2>Geoff's</h2></div>
+  <article data-tab="Chanman">
+    <div class="head">
+      <h2>Chanman</h2>
+      <img class="portrait" src="images_cap/chanman_smile.jpeg" alt="The owner of Chanman holding a bowl of soup" style="object-position: 45% 50%;">
+    </div>
     <div class="body"><p>The rest of panel 2 goes here.</p><div class="spacer"></div><p>More of panel 2…</p><div class="spacer"></div></div>
   </article>
-  <article data-tab="F&L's">
-    <div class="head"><h2>Frank & Laurie's</p></div>
+  <article data-tab="La Gran Parada">
+    <div class="head">
+      <h2>La Gran Parada</h2>
+      <img class="portrait" src="images_cap/lagran_chef.jpeg" alt="The owners of La Gran Parada, one holding a plate of food" style="object-position: 55% 35%;">
+    </div>
     <div class="body"><p>The rest of panel 3 goes here.</p><div class="spacer"></div><p>More of panel 3…</p><div class="spacer"></div></div>
   </article>
-  <article data-tab="Geoff's">
-    <div class="head"><h2>Geoff's</p></div>
+  <article data-tab="F&L's">
+    <div class="head">
+      <h2>Frank &amp; Laurie's</h2>
+      <img class="portrait" src="images_cap/F&amp;L/IMG_2597.JPG" alt="Eric, the chef at Frank &amp; Laurie's, holding the tomato salad" style="object-position: 45% 35%;">
+    </div>
     <div class="body"><p>The rest of panel 4 goes here.</p><div class="spacer"></div><p>More of panel 4…</p><div class="spacer"></div></div>
-  </article>
-  <article data-tab="Olneyville NY System">
-    <div class="head"><h2>Olneyville NY System</p></div>
-    <div class="body"><p>The rest of panel 5 goes here.</p><div class="spacer"></div><p>More of panel 5…</p><div class="spacer"></div></div>
-  </article>
-  <article data-tab="Panel 6">
-    <div class="head"><h2>Panel 6</p></div>
-    <div class="body"><p>The rest of panel 6 goes here.</p><div class="spacer"></div><p>More of panel 6…</p><div class="spacer"></div></div>
   </article>
 </div>
 
@@ -429,11 +425,11 @@
 
   tl
     .fromTo('.hero-title', { yPercent: 0, autoAlpha: 1 }, { yPercent: -180, autoAlpha: 0, duration: 1 }, 0)
-    // The first panel slides up, then the other five follow.
+    // The first panel slides up, then the others follow.
     .fromTo('.main', { yPercent: 100 }, { yPercent: 0, duration: 1 }, '>')
     .fromTo('.side .col', { yPercent: 100 }, { yPercent: 0, duration: 1, stagger: 0.12 }, '<0.15')
-    .to({}, { duration: 0.6 })   // hold so all six are readable side by side
-    // Step 2: the other five are pushed off to the right, the first grows to full screen
+    .to({}, { duration: 0.6 })   // hold so all the panels are readable side by side
+    // Step 2: the others are pushed off to the right, the first grows to full screen
     .to('.side', { xPercent: 100, duration: 1 }, '>')
     .to('.main', { width: '100%', paddingLeft: pad, paddingTop: pad, paddingRight: () => pad() + 48, duration: 1 }, '<')
     // Step 3: the text beside the portrait fades up, then holds long enough to read
