@@ -76,9 +76,15 @@
 
   /* The plate list, like an order slip */
   .receipt {
-    position: absolute; top: var(--pad); right: var(--pad); bottom: var(--pad); width: min(21rem, 32vw);
+    position: absolute; top: var(--pad); right: var(--pad); width: calc(min(21rem, 32vw) + 40px);
+    max-height: calc(100vh - 2 * var(--pad)); overflow: hidden;
     display: flex; flex-direction: column; justify-content: flex-start; font-size: 15px; line-height: 1.3;
+    /* A solid panel of page colour, so the map never shows through the list (same soft edge as the captions) */
+    padding: 16px 20px; margin: -16px -20px; background: var(--p1); border-radius: 12px;
+    box-shadow: 0 0 28px 20px var(--p1);
   }
+  /* Where a trail from off-screen comes in at the edge of the map: a small "Italy →" */
+  .edge { font: 13px var(--subtitle-font), system-ui; fill: var(--c); paint-order: stroke; stroke: var(--p1); stroke-width: 4px; stroke-linejoin: round; }
   .receipt h2 { font: 400 20px var(--title-font), "Times New Roman", serif; margin: 0 0 .6rem; }
   .legend { color: var(--muted); font-size: 13px; padding-bottom: .7rem; border-bottom: 1px dashed var(--rule); margin-bottom: .5rem; }
   /* Grouped by supplier: a heading line, then the ingredients it supplies */
@@ -179,11 +185,11 @@
       ] },
     // Sends its garum straight to the restaurant (after the nearby suppliers, so the camera only heads up to
     // Maine once)
-    { name: 'Maine Garum',        place: 'Waldoboro, ME',       at: [-69.3756, 44.0953], side: 'right',               // town centre
+    { name: 'Maine Garum',        place: 'Waldoboro, ME',       at: [-69.3756, 44.0953], side: 'right', short: 'Maine',               // town centre
       items: ['Garum fish sauce'],
       say: 'Liam Fisher, a Rhode Islander by birth, then ferments the inedible parts into the umami powerhouse that tops the salad.',
       then: [
-        { name: 'Shell and Claw', place: 'Brave Boat Harbor, ME', at: [-70.6556, 43.0995], farm: true,
+        { name: 'Shell and Claw', place: 'Brave Boat Harbor, ME', at: [-70.6556, 43.0995], farm: true, short: 'Maine',
           photos: [['shellclaw_fl.jpg', 'Shell and Claw']],
           say: 'Eric uses garum, a fish sauce made up in Maine. It came out of a campaign to tackle the green crab invasion in the Northeast: Mike Masi, a marine science teacher turned fisherman, sends his catch to chefs around the region.' },
       ] },
@@ -249,8 +255,7 @@
     s.state = s.state || {};
     s.state.hl = 0;   // highlighted
     s.onMap = s.chain.find((t) => !t.listOnly);   // where its ingredients are listed on the map, and arrive from
-    const last = s.chain[s.chain.length - 1];
-    s.mark = last.farm ? '●' : last.area ? '◌' : '■';
+    s.mark = '●';   // the same dot for every supplier in the plate list
   });
   // REVERSE: the story starts at the furthest place and works its way in to the plate, so everything is
   // revealed in the opposite order (and each supplier's chain from its far end first). The arrows still
@@ -387,6 +392,9 @@
       t.line = t.arrow.append('path').attr('class', 'line');
       // Arrowhead: a small filled triangle
       t.head = t.arrow.append('path').attr('d', 'M0 0 L-5 -3 L-5 3 Z').style('fill', 'var(--c)').style('stroke', 'none');
+      // Shown where the arrow comes in from off-screen, naming where it comes from
+      t.edge = t.arrow.append('text').attr('class', 'edge').style('display', 'none');
+      t.short = t.short || t.place.split(',').pop().trim();
       if (t.area) {   // dotted line: a mask draws on over it, since the dots already use the dash pattern
         const id = 'reveal-' + Math.random().toString(36).slice(2);
         t.mask = svg.append('mask').attr('id', id).attr('maskUnits', 'userSpaceOnUse')
@@ -474,6 +482,8 @@
       svg.attr('viewBox', `0 0 ${W} ${H}`);
       allImgs.forEach(([, img]) => sizePhoto(img));
       measureFixed();
+      const rec = fixedBoxes[0].box, capB = Math.max(0, ...fixedBoxes.filter((f) => f.el).map((f) => f.box.b));
+      mapArea = innerWidth > 760 ? { l: 16, t: capB + 8, r: rec.l - 8, b: H - 16 } : { l: 16, t: 16, r: W - 16, b: rec.t - 8 };
       const views = frames.map(fit);
       zooms = views.slice(1).map((v, i) => d3.interpolateZoom(views[i], v));
       closeUp = Math.max(...closeFrames.map((f) => fit(f)[2]));
@@ -537,10 +547,28 @@
         const ex = bx - tx0 * head * 3.5, ey = by - ty0 * head * 3.5;
         // A stop right next door (Dune Brothers, if it's as close as placed) is too close for an arrow to read
         t.arrow.style('--c', colour).style('opacity', a && len > 34 + head * 5 ? fade : 0);
-        const d = `M${ax} ${ay} Q${c[0]} ${c[1]} ${ex} ${ey}`;
+        // Coming from outside the map's free space (off-screen, or behind the caption or plate list): the arrow
+        // starts where it comes into that space instead, with a small label there saying where it's from
+        const cut = mapArea && !inArea(ax, ay) ? entry(ax, ay, c, ex, ey) : null;
+        let d;
+        if (cut === 'none') {   // never comes into view at all: leave it out
+          t.arrow.style('opacity', 0); d = `M${ax} ${ay} Q${c[0]} ${c[1]} ${ex} ${ey}`;
+        } else if (cut) {
+          d = `M${cut.x} ${cut.y} Q${cut.cx} ${cut.cy} ${ex} ${ey}`;
+          // The label sits just inside the edge, pointing back out the way the food comes from
+          const ox = ax - cut.x, oy = ay - cut.y, sideways = Math.abs(ox) > Math.abs(oy);
+          const text = sideways ? (ox > 0 ? `${t.short} →` : `← ${t.short}`) : (oy > 0 ? `↓ ${t.short}` : `↑ ${t.short}`);
+          t.edge.style('display', null).text(text)
+            .attr('text-anchor', sideways ? (ox > 0 ? 'end' : 'start') : 'middle')
+            .attr('x', cut.x).attr('y', cut.y + (sideways ? -8 : oy > 0 ? -10 : 18))
+            .style('opacity', gsap.utils.clamp(0, 1, p * 4));
+        } else {
+          d = `M${ax} ${ay} Q${c[0]} ${c[1]} ${ex} ${ey}`;
+        }
+        if (!cut || cut === 'none') t.edge.style('display', 'none');
         // Once drawn, an arrow that runs off-screen is drawn only as far as the screen (a long dotted one from
         // far away is otherwise thousands of dots, redrawn every frame)
-        const vis = p >= 1 ? visiblePart(ax, ay, c[0], c[1], ex, ey) : null;
+        const vis = p >= 1 && !cut ? visiblePart(ax, ay, c[0], c[1], ex, ey) : null;
         t.line.attr('d', vis ? vis.d : d).style('stroke-width', width);
         // Drawn on by a dash the length of the whole line (pathLength="1", so nothing needs measuring)
         if (t.mask) {
@@ -556,6 +584,24 @@
           .style('opacity', gsap.utils.clamp(0, 1, (p - 0.92) * 12));
       });
       placePhotos(w);
+    }
+
+    // The map's free space: below the caption, left of the plate list (or above it, on a narrow screen),
+    // pulled in a little so a label fits at its edge. Set in layout().
+    let mapArea = null;
+    const inArea = (x, y) => x >= mapArea.l && x <= mapArea.r && y >= mapArea.t && y <= mapArea.b;
+    // Where an arrow's curve (from a point outside the free space) first comes into it, and the rest of the
+    // curve from there on as its own curve; 'none' if it never does
+    function entry(x0, y0, c, x1, y1) {
+      const at = (s) => { const u = 1 - s; return [u * u * x0 + 2 * u * s * c[0] + s * s * x1, u * u * y0 + 2 * u * s * c[1] + s * s * y1]; };
+      let lo = null;
+      for (let i = 1; i <= 200; i++) { const [x, y] = at(i / 200); if (inArea(x, y)) { lo = (i - 1) / 200; break; } }
+      if (lo === null) return 'none';
+      let hi = lo + 1 / 200;
+      for (let j = 0; j < 12; j++) { const m = (lo + hi) / 2; const [x, y] = at(m); if (inArea(x, y)) hi = m; else lo = m; }
+      const [x, y] = at(hi);
+      // The rest of a quadratic curve from s onwards: start at its point, control between the control point and the end
+      return { x, y, cx: (1 - hi) * c[0] + hi * x1, cy: (1 - hi) * c[1] + hi * y1 };
     }
 
     // The part of an arrow's curve that's on screen (with a margin), as a short line of points, and how far

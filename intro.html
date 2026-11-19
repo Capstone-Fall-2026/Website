@@ -225,6 +225,9 @@
 
 <section class="stage">
   <iframe class="hero" id="map-frame" src="angelos_prototype.html" title="Map of where the ingredients in Angelo's meatballs and French fries come from" tabindex="-1"></iframe>
+  <!-- The first thing you see: every trail from every restaurant at once, under the question. It fades away
+       as you start scrolling, uncovering the Angelo's map underneath. -->
+  <iframe class="hero" id="opening-frame" src="opening_map.html" title="Map of every trail we traced, all coming in to Providence" tabindex="-1"></iframe>
   <h1 class="hero-title"><span>WHERE DOES YOUR<br>FOOD COME FROM?</span></h1>
   <div class="col main"></div>
   <div class="side"></div>
@@ -436,6 +439,7 @@
 
   tl
     .fromTo('.hero-title', { yPercent: 0, autoAlpha: 1 }, { yPercent: -180, autoAlpha: 0, duration: 1 }, 0)
+    .fromTo('#opening-frame', { autoAlpha: 1 }, { autoAlpha: 0, duration: 0.7 }, 0.3)   // the opening map fades, uncovering Angelo's
     // The map's story plays through, starting as the title lifts away
     .to(map, { p: 1, duration: MAP_LENGTH, onUpdate: sendMap }, 0.5)
     // Then the first panel slides up over the map, and the others follow.
