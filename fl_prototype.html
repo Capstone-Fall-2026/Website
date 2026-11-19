@@ -165,6 +165,8 @@
       then: [
         // A fishing boat, so it's placed out in the middle of the bay (marked as the source, like a farm)
         { name: 'The Ellen Marie', place: 'fishermen in Narragansett Bay, RI', at: [-71.3600, 41.6200], farm: true,
+          showPhotos: true,
+          photos: [['ellenmarie_fl.jpg', 'A fisherman from the Ellen Marie holding two striped bass']],
           say: "Dune Brothers' green crabs are caught in Narragansett Bay by the fishermen of the Ellen Marie." },
       ] },
     // Sends its garum straight to the restaurant (after the nearby suppliers, so the camera only heads up to
@@ -250,10 +252,11 @@
   });
 
   // ============ THE PHOTOS ============
-  // Set to true to bring the photos back (they're all still listed in the data above)
+  // Set to true to bring the photos back (they're all still listed in the data above).
+  // A stop with `showPhotos: true` shows its photos even while this is off.
   const SHOW_PHOTOS = false;
   const stageEl = document.querySelector('.stage');
-  stops.filter((t) => SHOW_PHOTOS && t.photos).forEach((t) => {
+  stops.filter((t) => (SHOW_PHOTOS || t.showPhotos) && t.photos).forEach((t) => {
     t.imgs = t.photos.map(([file, alt]) => stageEl.appendChild(Object.assign(document.createElement('div'), { className: 'photo' }))
       .appendChild(Object.assign(document.createElement('img'), { src: `images_cap/${file}`, alt, decoding: 'async' })));
     t.imgs.forEach((img) => { img.state = { big: 1 }; });   // 1 = full size, 0 = thumbnail
