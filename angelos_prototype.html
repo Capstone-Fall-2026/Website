@@ -149,10 +149,12 @@
       ] },
     { name: 'Stanislaus Tomatoes', place: 'Modesto, CA',   at: [-120.9800, 37.6200], side: 'right', farm: true,   // 624 Service Rd
       items: ['Tomatoes'] },
+    { name: "Graziano's",       place: 'Providence, RI',   at: [-71.4180, 41.8445], side: 'right',               // 787 Charles St
+      items: ['Parmesan'] },
   ];
   const supplierOrder = [
     supplierList[6], supplierList[5], supplierList[0], supplierList[2],
-    supplierList[3], supplierList[4], supplierList[1],
+    supplierList[3], supplierList[7], supplierList[4], supplierList[1],
   ];
 
   // ============ SET-UP ============
@@ -197,7 +199,7 @@
   });
   const stanislaus = supplierList[6], duva = supplierList[5];
   const qualityBeef = supplierList[0], restaurantDepot = supplierList[1];
-  const delToro = supplierList[2], qualityFood = supplierList[3], sysco = supplierList[4];
+  const delToro = supplierList[2], qualityFood = supplierList[3], sysco = supplierList[4], graziano = supplierList[7];
   const beats = [
     { caption: 'For Jamie, the fourth generation of her family to own Angelo’s, “continuing the legacy is about trying to keep feeding people with local ingredients at an affordable cost.”', stops: [] },
     { caption: 'The tomatoes come directly from Stanislaus Tomatoes, a family-owned farm in California. Angelo’s has been sourcing from this farm since TK and operates on a personal basis with TK.', stops: [stanislaus.chain[0]] },
@@ -206,6 +208,7 @@
     { caption: 'Fantini delivers the bread dough to Duva and Duva ships to Angelo’s. TK about Duva.', stops: [duva.chain[0]] },
     { caption: 'The hamburger, parsley, basil, potatoes, and oil for the dish come from local New England distributors.', stops: [qualityBeef.chain[0], delToro.chain[0], qualityFood.chain[0]] },
     { caption: 'Jamie has the personal contact information for each of these suppliers, a product of having sourced from them for generations.', stops: [qualityBeef.chain[0], delToro.chain[0], qualityFood.chain[0]] },
+    { caption: 'The Parmesan is purchased from Graziano’s in Providence.', stops: [graziano.chain[0]] },
     { caption: 'The remainder of the ingredients, including breadcrumbs, eggs, onions, and some spices come from national wholesalers Sysco and Restaurant Depot.', stops: [sysco.chain[0], restaurantDepot.chain[0]] },
     { caption: 'Explanation of Sysco/Depot: TK.', stops: [] },
   ];
