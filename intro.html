@@ -132,8 +132,8 @@
     filter: saturate(1.01) contrast(1.08) brightness(1.04); }   /* livelier colour; set to "none" to show the photos as taken */
   /* Two photos side by side (the person, then their dish), the same height. At the top of a panel the pair
      gets twice the usual width; in the narrow strip there's only room for the person, so the dish is left out. */
-  .pair { display: flex; gap: 1rem; }
-  .pair .portrait { flex: 1 1 0; min-width: 0; }
+  .pair { display: flex; gap: 1rem; margin-top: .5rem; }
+  .pair .portrait { flex: 1 1 0; min-width: 0; margin-top: 0; }   /* the pair takes the gap above, so it lines up with the others */
   .panel-head .content:has(.pair) { max-width: 80rem; }
   .col .pair .portrait + .portrait { display: none; }
   /* Text beside the portrait: only in the first panel once it's full screen (the intro fades it in).
