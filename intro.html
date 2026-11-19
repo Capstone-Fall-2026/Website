@@ -108,6 +108,8 @@
   /* The Angelo's map, shown first. It's a separate page (angelos_prototype.html) inside a frame; this page's
      scroll drives its story, so the frame ignores the mouse and scrolling passes straight through to this page. */
   .hero { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; pointer-events: none; }
+  /* The opening map (drawn by opening_map.js) sits on top of the Angelo's map until you start scrolling */
+  #opening-map { display: block; background: var(--p1); }
   .hero-title {
     position: absolute; left: var(--pad); bottom: 12vh; margin: 0; color: #2626ee;
     font-family: var(--hero-font), Georgia, serif;
@@ -227,7 +229,7 @@
   <iframe class="hero" id="map-frame" src="angelos_prototype.html" title="Map of where the ingredients in Angelo's meatballs and French fries come from" tabindex="-1"></iframe>
   <!-- The first thing you see: every trail from every restaurant at once, under the question. It fades away
        as you start scrolling, uncovering the Angelo's map underneath. -->
-  <iframe class="hero" id="opening-frame" src="opening_map.html" title="Map of every trail we traced, all coming in to Providence" tabindex="-1"></iframe>
+  <svg class="hero" id="opening-map" role="img" aria-label="Map of Rhode Island with lines from farms, fishermen and suppliers near and far, all coming in to restaurants in Providence"></svg>
   <h1 class="hero-title"><span>WHERE DOES YOUR<br>FOOD COME FROM?</span></h1>
   <div class="col main"></div>
   <div class="side"></div>
@@ -358,11 +360,18 @@
   </article>
 </div>
 
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
+<script src="data/ne_hires.js"></script>   <!-- detailed coastline and state borders around Rhode Island -->
+<script src="opening_map.js"></script>      <!-- the opening map -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/lenis@1.1.13/dist/lenis.min.js"></script>
 <script>
   gsap.registerPlugin(ScrollTrigger);
+  // Always open at the top, on the question, so the opening lines are seen drawing in (rather than the
+  // browser putting you back where you'd scrolled to last time)
+  if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+  scrollTo(0, 0);
 
   // --- Lenis smooth scroll, driven by GSAP's ticker so both stay in sync ---
   const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -425,6 +434,12 @@
   const map = { p: 0 };
   const sendMap = () => mapFrame.contentWindow && mapFrame.contentWindow.postMessage({ mapProgress: map.p }, '*');
   addEventListener('message', (e) => { if (e.data && e.data.mapReady) sendMap(); });   // the map has loaded: catch it up
+  // The opening map (opening_map.js), drawn right here on the page: the question shows alone for a moment
+  // (delay), then every line comes in together (duration)
+  const openingMap = OpeningMap(document.getElementById('opening-map'));
+  addEventListener('resize', openingMap.draw);
+  if (reduceMotion) openingMap.show(1);
+  else gsap.to({ p: 0 }, { p: 1, delay: 1.2, duration: 2.4, ease: 'power2.inOut', onUpdate() { openingMap.show(this.targets()[0].p); } });
   const MAP_LENGTH = 12;   // how long the map's story lasts, compared with the panel steps below (each about 1)
 
   const tl = gsap.timeline({
@@ -439,7 +454,7 @@
 
   tl
     .fromTo('.hero-title', { yPercent: 0, autoAlpha: 1 }, { yPercent: -180, autoAlpha: 0, duration: 1 }, 0)
-    .fromTo('#opening-frame', { autoAlpha: 1 }, { autoAlpha: 0, duration: 0.7 }, 0.3)   // the opening map fades, uncovering Angelo's
+    .fromTo('#opening-map', { autoAlpha: 1 }, { autoAlpha: 0, duration: 0.7 }, 0.3)   // the opening map fades, uncovering Angelo's
     // The map's story plays through, starting as the title lifts away
     .to(map, { p: 1, duration: MAP_LENGTH, onUpdate: sendMap }, 0.5)
     // Then the first panel slides up over the map, and the others follow.

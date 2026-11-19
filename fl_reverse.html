@@ -92,7 +92,6 @@
   .group-head { display: flex; align-items: baseline; gap: .4rem; font: 400 15px var(--subtitle-font), system-ui; }
   .group-head .dots { flex: 1; border-bottom: 1px dotted var(--rule); transform: translateY(-.25em); min-width: 1rem; }
   .group-head .place { color: var(--muted); font: 13px var(--body-font), system-ui; white-space: nowrap; }
-  .group-head .mark { color: var(--ink2); width: 1em; text-align: center; }
   .item {
     padding: .15rem .4rem .15rem 1.1rem; margin: 0 -.4rem; border-radius: 6px;
     --hl: 0; background: rgba(55, 0, 150, calc(var(--hl) * .08));
@@ -110,6 +109,14 @@
   .photo { position: absolute; left: 0; top: 0; transform-origin: 0 0; will-change: transform; pointer-events: none; transition: opacity .3s; }
   .photo.out { opacity: 0; }   /* no room for it just now */
   .photo img { display: block; width: 100%; height: 100%; object-fit: cover; border-radius: 4px; visibility: hidden; }
+  /* The dish itself, shown with the opening captions and gone before the first ingredient comes in.
+     It sits below the caption, centred across the page (the script shifts it back by half its width). */
+  .dish-photo {
+    position: absolute; left: 50%; bottom: var(--pad); z-index: 1;
+    height: min(62vh, 40rem); max-width: calc(100vw - 2 * var(--pad));
+    object-fit: cover; border-radius: 24px; visibility: hidden;   /* same rounded corners as the intro's photos */
+  }
+  @media (max-width: 760px) { .dish-photo { display: none; } }
 
   /* Narrow screens: the plate list moves to the bottom */
   @media (max-width: 760px) {
@@ -124,6 +131,7 @@
 <div class="scroller">
   <div class="stage">
     <svg id="map" aria-label="Map of where each ingredient in Frank &amp; Laurie's tomato salad comes from"></svg>
+    <img class="dish-photo" id="dish-photo" src="images_cap/fl_dish.jpg" alt="Frank &amp; Laurie's tomato salad, topped with herbs and chili crisp">
     <p class="caption" id="intro">Frank &amp; Laurie's, an upscale new-American diner, opened in 2024 with a mission to highlight quality, seasonal ingredients. For Eric, the founder and head chef, “Nothing goes on if it's not coming from around here.”</p>
     <div class="receipt" id="receipt">
       <h2>Tomato Salad</h2>
@@ -255,7 +263,6 @@
     s.state = s.state || {};
     s.state.hl = 0;   // highlighted
     s.onMap = s.chain.find((t) => !t.listOnly);   // where its ingredients are listed on the map, and arrive from
-    s.mark = '●';   // the same dot for every supplier in the plate list
   });
   // REVERSE: the story starts at the furthest place and works its way in to the plate, so everything is
   // revealed in the opposite order (and each supplier's chain from its far end first). The arrows still
@@ -269,7 +276,7 @@
   supplierList.forEach((s) => {
     s.el = div(rowsEl, 'group');
     s.el.innerHTML = `<div class="group-head"><span>${s.name}</span><span class="dots"></span>` +
-      `<span class="place">${s.place}</span><span class="mark">${s.mark}</span></div>`;
+      `<span class="place">${s.place}</span></div>`;
     s.items.forEach((r) => { r.el = div(s.el, 'item', r.name); r.state = { on: 0 }; });
     s.chain.slice(1).forEach((t) => { t.el = div(s.el, 'item chain', `↳ ${t.name}, ${t.place}`); });
   });
@@ -778,10 +785,15 @@
     // More opening captions, shown one after another before the first stop
     const introMore = ['For Eric, the story of an ingredient matters almost as much as the ingredient itself.'];
 
+    const dishPhoto = document.getElementById('dish-photo');
+    gsap.set(dishPhoto, { xPercent: -50 });   // centred on the page (GSAP owns its transform, as it also fades it up)
     tl.to(restaurant.state, { a: 1, duration: 0.4 });
     fadeIn(caption, '<');
+    fadeIn(dishPhoto, '<');   // the dish comes in with the opening caption
     tl.to({}, { duration: 0.6 });
     introMore.forEach((text) => { sayNext(text); tl.to({}, { duration: 0.6 }); });
+    tl.to({}, { duration: 0.8 });                        // it lingers a while after the captions
+    tl.to(dishPhoto, { autoAlpha: 0, duration: 1 });     // then fades out slowly, before the first ingredient's stop
 
     let prevItem = null, prevOwner = null, shownPhotos = [];
     stops.forEach((t, i) => {
