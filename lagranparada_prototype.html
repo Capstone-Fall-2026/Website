@@ -64,8 +64,13 @@
     font: var(--heading-size)/1.1 var(--title-font), "Times New Roman", serif;
   }
   .caption {
-    position: absolute; top: calc(var(--pad) - 10px); left: var(--pad); width: min(26rem, 40vw);
-    margin: 0; color: var(--ink); font-size: 19px; visibility: hidden;
+    /* A band across the top, between the left edge and the plate list; the map is framed below it */
+    position: absolute; top: var(--pad); left: var(--pad); width: min(46rem, calc(100vw - min(21rem, 32vw) - 3 * var(--pad)));
+    color: var(--ink); visibility: hidden;
+    /* A panel of page colour behind the words, so the map doesn't show through */
+    padding: 16px 20px; margin: -16px -20px; background: var(--p1); border-radius: 12px;
+    box-shadow: 0 0 28px 20px var(--p1);
+    font: clamp(22px, 1.9vw, 28px)/1.35 var(--subtitle-font), system-ui, sans-serif;
   }
 
   /* The plate list, like an order slip */
@@ -90,8 +95,8 @@
 
   /* Narrow screens: the plate list moves to the bottom */
   @media (max-width: 760px) {
-    .receipt { top: auto; left: auto; right: var(--pad); width: auto; height: 46vh; justify-content: flex-start; font-size: 13px; }
-    .caption { display: block; width: min(30rem, calc(100vw - 2 * var(--pad))); font-size: 15px; }
+    .receipt { top: auto; left: var(--pad); width: auto; height: 46vh; justify-content: flex-start; font-size: 13px; }
+    .caption { display: none; }
   }
   .loading { position: absolute; inset: 0; display: grid; place-items: center; color: var(--muted); }
 </style>
@@ -101,7 +106,7 @@
 <div class="scroller">
   <div class="stage">
     <svg id="map" aria-label="Map of where each ingredient in La Gran Parada's Arroz con Guandules comes from"></svg>
-    <p class="caption" id="intro">La Gran Parada’s Arroz con Guandules sourcing information is being added.</p>
+    <p class="caption" id="intro">TK</p>
     <div class="receipt" id="receipt">
       <h2>Arroz con Guandules</h2>
       <div id="rows"></div>
@@ -121,7 +126,7 @@
   // ============ THE DATA ============
   // Coordinates are [longitude, latitude]. Where there's no street address yet, the town centre is used.
   // side: which side of its dot the label sits on.
-  const restaurant = { name: 'La Gran Parada', place: '', at: [-71.4230, 41.8245], side: 'left' };
+  const restaurant = { name: 'La Gran Parada', place: 'Providence, RI', at: [-71.4230, 41.8245], side: 'left' };
 
   // The plate list, grouped by supplier.
   //   farm: true   → traced to where it's grown (a ring)
@@ -129,24 +134,20 @@
   //                  soft area with `area: [width, height]` when we only know roughly where)
   //   otherwise the trail stops at the supplier (a square)
   const supplierList = [
-    { name: 'Supplier 1', place: 'Location to add', at: [-71.4230, 41.8245], side: 'left',
-      items: ['Rice'] },
-    { name: 'Supplier 2', place: 'Location to add', at: [-71.4230, 41.8245], side: 'left',
-      items: ['Pigeon peas'] },
-    { name: 'Supplier 3', place: 'Location to add', at: [-71.4230, 41.8245], side: 'right',
-      items: ['Sofrito'] },
-    { name: 'Supplier 4', place: 'Location to add', at: [-71.4230, 41.8245], side: 'right',
-      items: ['Tomato sauce'] },
-    { name: 'Supplier 5', place: 'Location to add', at: [-71.4230, 41.8245], side: 'right',
-      items: ['Sazón'] },
-    { name: 'Supplier 6', place: 'Location to add', at: [-71.4230, 41.8245], side: 'left',
-      items: ['Culantro'] },
-    { name: 'Supplier 7', place: 'Location to add', at: [-71.4230, 41.8245], side: 'right',
-      items: ['Seasonings'] },
+    { name: 'American Fresh', place: 'Providence, RI', at: [-71.4454, 41.7798], side: 'right',
+      items: ['Las verduras', 'El sofrito (ajo, cebolla, apio)'], say: 'TK',
+      then: [{ name: 'Restaurant Depot', place: 'Cranston, RI', at: [-71.4373, 41.7798], side: 'left', say: 'TK' }] },
+    { name: 'Yell-O-Glow', place: 'Everett, MA', at: [-71.0666, 42.4023], side: 'right',
+      items: ['El arroz'], say: 'TK',
+      then: [{ name: 'Genere Foods', place: 'Location TK', at: [-71.4280, 41.8180], side: 'left', say: 'TK' }] },
+    { name: 'Delta Food Imports', place: 'Holliston, MA', at: [-71.4190, 41.8210], side: 'right',
+      items: ['Los guandules'], say: 'TK',
+      then: [{ name: 'Andrés Ospina', place: '', at: [-71.4245, 42.2059], side: 'left', say: 'TK' }] },
+    { name: 'Restaurant Depot', place: 'Cranston, RI', at: [-71.4373, 41.7798], side: 'left',
+      items: ['Pasta de tomate', 'Aceite'], say: 'TK' },
   ];
   const supplierOrder = [
     supplierList[0], supplierList[1], supplierList[2], supplierList[3],
-    supplierList[4], supplierList[5], supplierList[6],
   ];
 
   // ============ SET-UP ============
@@ -190,14 +191,14 @@
     s.mark = last.farm ? '●' : last.area ? '◌' : '■';
   });
   const beats = [
-    { caption: 'La Gran Parada’s Arroz con Guandules sourcing information is being added.', stops: [] },
-    { caption: 'Supplier information for the rice is being added.', stops: [supplierList[0].chain[0]] },
-    { caption: 'Supplier information for the pigeon peas is being added.', stops: [supplierList[1].chain[0]] },
-    { caption: 'Supplier information for the sofrito is being added.', stops: [supplierList[2].chain[0]] },
-    { caption: 'Supplier information for the tomato sauce is being added.', stops: [supplierList[3].chain[0]] },
-    { caption: 'Supplier information for the sazón is being added.', stops: [supplierList[4].chain[0]] },
-    { caption: 'Supplier information for the culantro is being added.', stops: [supplierList[5].chain[0]] },
-    { caption: 'Supplier information for the remaining seasonings is being added.', stops: [supplierList[6].chain[0]] },
+    { caption: 'TK', stops: [] },
+    { caption: 'TK', stops: [supplierList[0].chain[0]] },
+    { caption: 'TK', stops: [supplierList[0].chain[1]] },
+    { caption: 'TK', stops: [supplierList[1].chain[0]] },
+    { caption: 'TK', stops: [supplierList[1].chain[1]] },
+    { caption: 'TK', stops: [supplierList[2].chain[0]] },
+    { caption: 'TK', stops: [supplierList[2].chain[1]] },
+    { caption: 'TK', stops: [supplierList[3].chain[0]] },
   ];
   // ============ THE PLATE LIST ============
   const rowsEl = document.getElementById('rows');
