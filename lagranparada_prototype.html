@@ -132,22 +132,23 @@
   //   farm: true   → traced to where it's grown (a ring)
   //   then: [...]  → where that supplier gets it from, one step further back each time (rings, and a
   //                  soft area with `area: [width, height]` when we only know roughly where)
-  //   otherwise the trail stops at the supplier (a square)
+  //   otherwise the trail stops at the supplier (a ring)
+  //   type: 'name' → named in the plate list/key only; no dot, map label, or arrow
   const supplierList = [
-    { name: 'American Fresh', place: 'Providence, RI', at: [-71.4454, 41.7798], side: 'right',
-      items: ['Las verduras', 'El sofrito (ajo, cebolla, apio)'], say: 'TK',
-      then: [{ name: 'Restaurant Depot', place: 'Cranston, RI', at: [-71.4373, 41.7798], side: 'left', say: 'TK' }] },
-    { name: 'Yell-O-Glow', place: 'Everett, MA', at: [-71.0666, 42.4023], side: 'right',
-      items: ['El arroz'], say: 'TK',
-      then: [{ name: 'Genere Foods', place: 'Location TK', at: [-71.4280, 41.8180], side: 'left', say: 'TK' }] },
-    { name: 'Delta Food Imports', place: 'Holliston, MA', at: [-71.4190, 41.8210], side: 'right',
+    { name: 'American Fresh', place: 'Providence, RI', at: [-71.4391190, 41.8005110], side: 'right',
+      items: ['Las verduras', 'El sofrito (ajo, cebolla, apio)'], say: 'TK', arrowLane: -1 },
+    { name: 'Yell-O-Glow', place: 'Everett, MA', at: [-71.0537167, 42.3956940], side: 'right',
+      items: ['El arroz'], say: 'TK' },
+    { name: 'Genere Foods', place: 'Providence, RI', at: [-71.4391190, 41.8005110], side: 'right',
+      items: ['El arroz'], say: 'TK', arrowLane: 1 },
+    { name: 'Delta Food Imports', place: 'Holliston, MA', at: [-71.4296280, 42.2296922], side: 'right',
       items: ['Los guandules'], say: 'TK',
-      then: [{ name: 'Andrés Ospina', place: '', at: [-71.4245, 42.2059], side: 'left', say: 'TK' }] },
-    { name: 'Restaurant Depot', place: 'Cranston, RI', at: [-71.4373, 41.7798], side: 'left',
-      items: ['Pasta de tomate', 'Aceite'], say: 'TK' },
+      then: [{ name: 'Andrés Ospina', place: '', type: 'name', say: 'TK' }] },
+    { name: 'Restaurant Depot', place: 'Cranston, RI', at: [-71.4404817, 41.7948063], side: 'left',
+      items: ['El sofrito (ajo, cebolla, apio)', 'Pasta de tomate', 'Aceite'], say: 'TK' },
   ];
   const supplierOrder = [
-    supplierList[0], supplierList[1], supplierList[2], supplierList[3],
+    supplierList[1], supplierList[3], supplierList[0], supplierList[2], supplierList[4],
   ];
 
   // ============ SET-UP ============
@@ -172,6 +173,7 @@
     s.chain = [s, ...(s.then || [])];
     s.chain.forEach((t, i) => {
       t.owner = s;
+      if (t.type === 'name') return;
       t.to = i ? s.chain[i - 1] : restaurant;
       t.xy = proj(t.at);
       // Which side the label goes on, so it doesn't cross the restaurant label or another arrow:
@@ -182,23 +184,22 @@
       else if (t.to === restaurant) t.side = miles(t.at, t.to.at) > 2 && ddx / dlen > 0.5 ? 'left' : 'right';
       else if (Math.abs(ddx) > 0.3 * dlen) t.side = ddx > 0 ? 'left' : 'right';
       t.local = !t.area && miles(t.at, restaurant.at) < 100;   // nearby: shown in the close-up, labels hide from far out
-      t.shape = t.area ? 'area' : t.farm || i < s.chain.length - 1 ? 'ring' : 'square';
+      t.shape = t.area ? 'area' : 'ring';
       t.state = { a: 0, p: 0, cur: 0 };   // appear, arrow drawn, is the newest stop (shows its name)
       stops.push(t);
     });
     s.state.hl = 0;   // highlighted
     const last = s.chain[s.chain.length - 1];
-    s.mark = last.farm ? '●' : last.area ? '◌' : '■';
+    s.mark = last.area ? '◌' : '○';
   });
   const beats = [
     { caption: 'TK', stops: [] },
-    { caption: 'TK', stops: [supplierList[0].chain[0]] },
-    { caption: 'TK', stops: [supplierList[0].chain[1]] },
     { caption: 'TK', stops: [supplierList[1].chain[0]] },
-    { caption: 'TK', stops: [supplierList[1].chain[1]] },
-    { caption: 'TK', stops: [supplierList[2].chain[0]] },
-    { caption: 'TK', stops: [supplierList[2].chain[1]] },
     { caption: 'TK', stops: [supplierList[3].chain[0]] },
+    { caption: 'TK', stops: [] },
+    { caption: 'TK', stops: [supplierList[0].chain[0]] },
+    { caption: 'TK', stops: [supplierList[2].chain[0]] },
+    { caption: 'TK', stops: [supplierList[4].chain[0]] },
   ];
   // ============ THE PLATE LIST ============
   const rowsEl = document.getElementById('rows');
@@ -208,7 +209,9 @@
     s.el.innerHTML = `<div class="group-head"><span>${s.name}</span><span class="dots"></span>` +
       `<span class="place">${s.place}</span><span class="mark">${s.mark}</span></div>`;
     s.items.forEach((r) => { r.el = div(s.el, 'item', r.name); r.state = { on: 0 }; });
-    s.chain.slice(1).forEach((t) => { t.el = div(s.el, 'item chain', `↳ ${t.name}, ${t.place}`); });
+    s.chain.slice(1).forEach((t) => {
+      t.el = div(s.el, 'item chain', t.type === 'name' ? `↳ ${t.name}` : `↳ ${t.name}, ${t.place}`);
+    });
   });
   const svg = d3.select('#map');
 
@@ -319,10 +322,16 @@
       return [[cx - hw, cy - hh], [cx + hw, cy + hh]];
     };
     const country = [[0, 0], [975, 610]];
-    // Keep the close-up for the later supplier beats.
+    // Start wide, then pull into New England, and finish with a close Providence view.
     const newEngland = around([restaurant, ...stops.filter((u) => u.local)].map((u) => u.xy));
-    const frames = beats.map((_, i) => i >= 3 && i < 7 ? newEngland : country);
-    const closeFrames = [newEngland];   // the ingredient lists show in this view and fade on the way out
+    const providence = around([
+      restaurant.xy,
+      supplierList[0].chain[0].xy,
+      supplierList[2].chain[0].xy,
+      supplierList[4].chain[0].xy,
+    ], 3);
+    const frames = beats.map((_, i) => i === 0 ? country : i < 3 ? newEngland : providence);
+    const closeFrames = [providence];   // the ingredient lists show in this view and fade on the way out
 
     const receipt = document.getElementById('receipt');
     let W, H, zooms, closeUp;
@@ -388,13 +397,16 @@
         const dx = bx0 - x, dy = by0 - y, len = Math.hypot(dx, dy) || 1, ux = dx / len, uy = dy / len;
         const gap = t.to === restaurant ? 12 : 11;
         const ax = t.area ? x : x + ux * 11, ay = t.area ? y : y + uy * 11, bx = bx0 - ux * gap, by = by0 - uy * gap;
-        let px = -uy, py = ux; if (py > 0) { px = -px; py = -py; }
+        let px = -uy, py = ux;
+        if (py > 0) { px = -px; py = -py; }
+        if (t.owner.arrowLane) { px *= t.owner.arrowLane; py *= t.owner.arrowLane; }
         const c = [(ax + bx) / 2 + px * len * 0.22, (ay + by) / 2 + py * len * 0.22];
         // The line stops inside the arrowhead, so its round end never pokes past the tip
         const tl0 = Math.hypot(bx - c[0], by - c[1]) || 1, tx0 = (bx - c[0]) / tl0, ty0 = (by - c[1]) / tl0;
         const ex = bx - tx0 * head * 3.5, ey = by - ty0 * head * 3.5;
         // Stops too close together need to be kept from displaying overlapping arrows
-        t.arrow.style('--c', colour).style('opacity', a && len > 34 + head * 5 ? fade : 0);
+        t.arrow.style('--c', colour).style('opacity',
+          a && (t.owner.arrowLane || len > 34 + head * 5) ? fade : 0);
         const d = `M${ax} ${ay} Q${c[0]} ${c[1]} ${ex} ${ey}`;
         t.line.attr('d', d).style('stroke-width', width);
         // Drawn on by a dash the length of the whole line (pathLength="1", so nothing needs measuring)
@@ -446,6 +458,7 @@
             tl.to(r.state, { on: 1, duration: 0.3 }, at);
             activeItems.push(r);
           });
+          s.chain.slice(1).filter((u) => u.type === 'name').forEach((u) => tl.set(u.el, { autoAlpha: 1 }, at));
         } else {
           tl.set(t.el, { autoAlpha: 1 }, at);
         }
