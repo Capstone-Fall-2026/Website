@@ -90,12 +90,15 @@
   .group-head { display: flex; align-items: baseline; gap: .4rem; font: 400 15px var(--subtitle-font), system-ui; }
   .group-head .dots { flex: 1; border-bottom: 1px dotted var(--rule); transform: translateY(-.25em); min-width: 1rem; }
   .group-head .place { color: var(--muted); font: 13px var(--body-font), system-ui; white-space: nowrap; }
-  .group-head .mark { color: var(--ink2); width: 1em; text-align: center; }
   .item {
     padding: .15rem .4rem .15rem 1.1rem; margin: 0 -.4rem; border-radius: 6px;
     --hl: 0; background: rgba(38, 38, 238, calc(var(--hl) * .08));
     visibility: hidden;
   }
+  /* A photo beside a stop on the map: it fades in with its step of the story and out at the next. The script
+     keeps it just below the stop (see placePhotos), clear of the screen edges and the plate list. */
+  .photo { position: absolute; left: 0; top: 0; width: min(22rem, 26vw); height: auto; border-radius: 12px; visibility: hidden; pointer-events: none;
+    filter: saturate(1.01) contrast(1.08) brightness(1.04); }
   .item.chain { color: var(--muted); font-size: 13px; padding-left: 1.8rem; }   /* where a supplier gets it from */
 
   /* Narrow screens: the plate list moves to the bottom */
@@ -111,6 +114,7 @@
 <div class="scroller">
   <div class="stage">
     <svg id="map" aria-label="Map of where each ingredient in Angelo's meatballs and French fries comes from"></svg>
+    <img class="photo" id="stanislaus-photo" src="images_cap/stanislaus_tomato.jpg" alt="Three men from Stanislaus Food Products with a crate of tomatoes in a tomato field">
     <p class="caption" id="intro">For Jamie, the fourth generation of her family to own Angelo’s, “continuing the legacy is about trying to keep feeding people with local ingredients at an affordable cost.”</p>
     <div class="receipt" id="receipt">
       <h2>Meatballs &amp; French Fries</h2>
@@ -212,7 +216,7 @@
   const delToro = supplierList[2], qualityFood = supplierList[3], sysco = supplierList[4], graziano = supplierList[7];
   const beats = [
     { caption: 'For Jamie, the fourth generation of her family to own Angelo’s, “continuing the legacy is about trying to keep feeding people with local ingredients at an affordable cost.”', stops: [] },
-    { caption: 'The tomatoes come directly from Stanislaus Tomatoes, a family-owned farm in California. Angelo’s has been sourcing from this farm since TK and operates on a personal basis with TK.', stops: [stanislaus.chain[0]] },
+    { caption: 'The tomatoes come directly from Stanislaus Tomatoes, a family-owned farm in California. Angelo’s has been sourcing from this farm since TK and operates on a personal basis with TK.', stops: [stanislaus.chain[0]], photo: 'stanislaus-photo' },
     { caption: 'The wheat used to make the flour in Angelo’s bread comes from ADM/Maron Services Flour, grown “somewhere in the Midwest.”', stops: [duva.chain[2]] },
     { caption: 'This flour is used to make an Italian Par Bake loaf in Fantini Bakery, a New England-based bakery founded in 1902 which makes the bread dough in house.', stops: [duva.chain[1]] },
     { caption: 'Fantini delivers the bread dough to Duva and Duva ships to Angelo’s. TK about Duva.', stops: [duva.chain[0]] },
@@ -228,7 +232,7 @@
   supplierOrder.forEach((s) => {
     s.el = div(rowsEl, 'group');
     s.el.innerHTML = `<div class="group-head"><span>${s.name}</span><span class="dots"></span>` +
-      `<span class="place">${s.place}</span><span class="mark">${s.mark}</span></div>`;
+      `<span class="place">${s.place}</span></div>`;
     s.items.forEach((r) => { r.el = div(s.el, 'item', r.name); r.state = { on: 0 }; });
     s.chain.slice(1).forEach((t) => { t.el = div(s.el, 'item chain', `↳ ${t.name}, ${t.place}`); });
   });
@@ -306,8 +310,8 @@
     stops.forEach((t) => {
       t.g = svg.append('g').attr('class', 'supplier');
       if (t.shape === 'area') t.mark = t.g.append('ellipse');
-      else if (t.shape === 'ring') t.mark = t.g.append('circle').attr('r', 6);
-      else t.mark = t.g.append('rect').attr('x', -6).attr('y', -6).attr('width', 12).attr('height', 12);
+      // No dot or square at a single place: the arrow's tip and the name mark the spot (an empty group stands in)
+      else t.mark = t.g.append('g');
       t.label = label(t.g, t);
     });
     // The ingredients each supplier provides, listed under its name — or, with list: 'beside', in a column
@@ -366,6 +370,18 @@
       closeUp = Math.max(...closeFrames.map((f) => fit(f)[2]));
     }
     const cam = { at: 0 };   // which frame we're on; fractions glide between them
+    const photoStops = [];   // [photo, the stop it sits by], filled in as the story is built
+
+    // Each photo sits just below its stop (centred on it), kept on screen and clear of the plate list
+    function placePhotos(screen) {
+      const right = (innerWidth > 760 ? receipt.getBoundingClientRect().left - 40 : innerWidth) - 16;
+      photoStops.forEach(([img, t]) => {
+        const [x, y] = screen(t.xy), w = img.offsetWidth, h = img.offsetHeight;
+        const left = Math.max(16, Math.min(right - w, x - w / 2));
+        const top = Math.max(16, Math.min(innerHeight - 16 - h, y + 36));
+        img.style.transform = `translate(${left}px, ${top}px)`;
+      });
+    }
 
     // ============ RENDER ============
     function render() {
@@ -373,6 +389,7 @@
       const [cx, cy, w] = zooms[i](cam.at - i), k = W / w;
       const tx = W / 2 - k * cx, ty = H / 2 - k * cy;
       const screen = ([x, y]) => [x * k + tx, y * k + ty];
+      placePhotos(screen);
       paintMap(k, tx, ty);
       // From far out the local stops sit on top of each other, so their labels fade away
       const localLabels = gsap.utils.clamp(0, 1, (300 - w) / 150);
@@ -440,14 +457,15 @@
     tl.to({}, { duration: beatDuration });
 
     let activeStops = [], activeOwners = [], activeItems = [];
+    let shownPhoto = null;
     beats.slice(1).forEach((beat, offset) => {
       const i = offset + 1, at = i * beatDuration;
       const nextCaption = stage.appendChild(Object.assign(document.createElement('p'), {
         className: 'caption',
         textContent: beat.caption,
       }));
-      tl.to(caption, { autoAlpha: 0, duration: 0.2 }, at);
-      fadeIn(nextCaption, at + 0.2);
+      tl.to(caption, { autoAlpha: 0, duration: 0.3 }, at);
+      fadeIn(nextCaption, at + 0.3);
       caption = nextCaption;
       tl.to(cam, { at: i, duration: 0.7, ease: 'power1.inOut' }, at);
 
@@ -478,6 +496,14 @@
         tl.to(t.state, { p: 1, duration: 0.8 }, at + 0.2);
         activeStops.push(t);
       });
+      // A photo for this step fades in once its arrow has arrived, and the last step's photo fades out
+      if (shownPhoto) tl.to(shownPhoto, { autoAlpha: 0, duration: 0.3 }, at);
+      shownPhoto = null;
+      if (beat.photo) {
+        shownPhoto = document.getElementById(beat.photo);
+        photoStops.push([shownPhoto, beat.stops[0]]);
+        tl.fromTo(shownPhoto, { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.4 }, at + 0.6);
+      }
       tl.to({}, { duration: beatDuration }, at);
     });
 
@@ -494,6 +520,7 @@
       ScrollTrigger.create({ animation: tl, trigger: '.scroller', start: 'top top', end: 'bottom bottom', scrub: 0.5 });
     }
     addEventListener('resize', () => { layout(); render(); });
+    document.fonts.ready.then(() => { layout(); render(); });   // the captions' real height, in the real font
   });
 </script>
 </body>

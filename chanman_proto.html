@@ -327,8 +327,8 @@
         (t.also || []).forEach((e) => { e.mark = t.g.append('ellipse'); });   // drawn first, so the labelled area sits on top
         t.mark = t.g.append('ellipse');
       }
-      else if (t.shape === 'ring') t.mark = t.g.append('circle').attr('r', 6);
-      else t.mark = t.g.append('rect').attr('x', -6).attr('y', -6).attr('width', 12).attr('height', 12);
+      // No dot or square at a single place: the arrow's tip and the name mark the spot (an empty group stands in)
+      else t.mark = t.g.append('g');
       t.label = label(t.g, t);
     });
     // The ingredients each supplier provides, listed under its name — or, with list: 'beside', in a column
