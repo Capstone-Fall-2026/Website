@@ -128,6 +128,8 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
 <script>
   gsap.registerPlugin(ScrollTrigger);
+  // Inside another page (intro.html shows this map in Chanman's panel): that page does the scrolling
+  const embedded = window.parent !== window;
 
   // ============ THE DATA ============
   // Coordinates are [longitude, latitude]. Where there's no street address yet, the town centre is used.
@@ -147,7 +149,7 @@
   // DRAFT: so far every trail stops at a supplier (all squares); nothing is traced back further yet.
   const supplierList = [
     // TO CONFIRM: Sunny Market's address (placed in South Providence until we have it)
-    { name: 'Sunny Market',               place: 'Providence, RI', at: [-71.4220, 41.8010], side: 'right',
+    { name: 'Sunny Market',               place: 'Providence, RI', at: [-71.4220, 41.8010], side: 'right', together: true,   // together: its ingredients all come up at once
       items: ['Lemongrass', 'Garlic', 'Hard ginger (galangal)', 'Eggplant', 'Celery', 'Salt', 'MSG', 'Sugar',
               'Anchovy fish paste', 'Rice'],
       say: "Most of the dish comes from Sunny Market in Providence, which wouldn't tell us where any of it comes from." },
@@ -638,7 +640,17 @@
       if (t.imgs) { t.imgs.forEach((img) => fadeIn(img, '<')); shownPhotos = t.imgs; }
       tl.to(t.state, { p: 1, duration: t.local ? 0.8 : 1.6 });
 
-      if (t === s) {
+      if (t === s && s.together) {
+        // All of this supplier's ingredients come up on the list (and the map) at the same time
+        s.items.forEach((r, j) => {
+          fadeIn(r.el, '<');
+          tl.to(r.el, { '--hl': 1, duration: 0.3 }, '<');
+          tl.to(r.state, { on: 1, duration: 0.3 }, '<');
+        });
+        if (prevItem) tl.to(prevItem.el, { '--hl': 0, duration: 0.3 }, '<');
+        tl.to({}, { duration: 0.8 });
+        prevItem = { el: s.items.map((r) => r.el) };   // all of them are faded back together at the next step
+      } else if (t === s) {
         s.items.forEach((r, j) => {
           fadeIn(r.el, j ? '>' : '<');
           tl.to(r.el, { '--hl': 1, duration: 0.3 }, '<');
@@ -657,9 +669,19 @@
     tl.to({}, { duration: 1.2 });
 
     // Scroll length: how much scrolling each step takes (lower = quicker). scrub: how long the map takes to catch up.
-    document.querySelector('.scroller').style.height = `${100 + tl.duration() * 30}vh`;
+    const scrollLength = 100 + tl.duration() * 30;   // in vh
+    document.querySelector('.scroller').style.height = embedded ? '100vh' : `${scrollLength}vh`;
     layout(); render();
-    ScrollTrigger.create({ animation: tl, trigger: '.scroller', start: 'top top', end: 'bottom bottom', scrub: 0.8 });
+    if (embedded) {
+      // Shown inside intro.html: that page's scroll drives the story, sent here as { mapProgress: 0 to 1 }.
+      // It's told how much scrolling the story needs, so it can make room for it.
+      addEventListener('message', (e) => {
+        if (e.data && typeof e.data.mapProgress === 'number') tl.progress(e.data.mapProgress);
+      });
+      parent.postMessage({ mapReady: true, length: scrollLength }, '*');
+    } else {
+      ScrollTrigger.create({ animation: tl, trigger: '.scroller', start: 'top top', end: 'bottom bottom', scrub: 0.8 });
+    }
     addEventListener('resize', () => { layout(); render(); });
 
     d3.json('https://cdn.jsdelivr.net/npm/world-atlas@2/land-10m.json').then((land10) => {

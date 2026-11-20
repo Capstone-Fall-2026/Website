@@ -27,7 +27,7 @@
     /* Everyday text: panel paragraphs, the text beside the portrait, anything without its own style */
     --body-size: 18px;
     --body-leading: 1.6;
-    /* Big title on the opening image ("WHERE DOES YOUR FOOD COME FROM?") */
+    /* Big title on the opening image ("Every bit you take was grown somewhere.?") */
     --hero-font: var(--title-font);
     --hero-size: clamp(2.5rem, 7vw, 6rem);
     /* Restaurant headings ("Angelo's", "Geoff's"...) */
@@ -117,6 +117,28 @@
     z-index: 3;
   }
   .hero-title span { display: block; max-width: 10ch; }
+  /* After the opening title: Angelo's dish with its title, before Angelo's map */
+  .dish-intro {
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.5rem;
+    padding: var(--pad); background: var(--p1); visibility: hidden;
+  }
+  .dish-intro h2 {
+    margin: 0; text-align: center; color: #2626ee;
+    font-family: var(--heading-font), Georgia, serif; font-size: var(--heading-size); line-height: 1.1;
+  }
+  .dish-intro img {
+    display: block; max-width: 100%; height: min(68vh, 44rem); aspect-ratio: 4 / 3; object-fit: cover;
+    border-radius: var(--photo-radius); filter: saturate(1.01) contrast(1.08) brightness(1.04);
+  }
+  /* Between Angelo's map and the panels: the map fades to a plain page and these words come up in the middle */
+  .interlude {
+    display: flex; align-items: center; justify-content: center; padding: var(--pad);
+    background: var(--p1); visibility: hidden;
+  }
+  .interlude p {
+    margin: 0; max-width: 34ch; text-align: center; color: var(--ink);
+    font-family: var(--subtitle-font), system-ui; font-size: clamp(1.4rem, 2.6vw, 2.4rem); line-height: 1.35;
+  }
   /* Every panel is a .col: same size, same look. .main is the one that grows to full screen. */
   .col {
     min-width: 0; overflow: hidden; padding: 1rem;
@@ -136,11 +158,19 @@
   .pair .portrait { flex: 1 1 0; min-width: 0; margin-top: 0; }   /* the pair takes the gap above, so it lines up with the others */
   .panel-head .content:has(.pair) { max-width: 80rem; }
   .col .pair .portrait + .portrait { display: none; }
+  /* A restaurant's map inside its panel: .panel-map is the stretch of scrolling it plays over (the script sets
+     its height); the map is in a .map-frame fixed to the screen, which the script moves along with that stretch */
+  .panel-map { position: relative; height: 800vh; }
+  .map-frame {
+    position: fixed; top: 0; left: 0; width: 100%; height: 100vh; border: 0; z-index: 10;   /* under the wipes and tabs */
+    pointer-events: none; visibility: hidden; will-change: transform;
+  }
   /* A restaurant's full name and its dish, shown once its panel slides in; the narrow strip keeps the short name */
   .full-name, .dish-name { display: none; }
   .panel-head .full-name { display: inline; }
   .panel-head .short-name { display: none; }
-  .panel-head .dish-name { display: block; margin: -.5rem 0 1rem; font: var(--intro-title-size)/1.1 var(--subtitle-font), system-ui; color: var(--ink2); }
+  .panel-head .dish-name, .main .dish-name { margin: -.5rem 0 1rem; font: var(--intro-title-size)/1.1 var(--subtitle-font), system-ui; color: var(--ink2); }
+  .panel-head .dish-name { display: block; }   /* the first panel's (.main) is shown by the intro once it has grown to full screen */
   .panel-head .dish-name ~ * .portrait, .panel-head .dish-name ~ .portrait { height: calc(82vh - 3.5rem); }   /* room for the dish's name above */
   /* Text beside the portrait: only in the first panel once it's full screen (the intro fades it in).
      The portrait is at most 40rem wide (.content), so this starts just past it. */
@@ -242,7 +272,13 @@
   <!-- The first thing you see: every trail from every restaurant at once, under the question. It fades away
        as you start scrolling, uncovering the Angelo's map underneath. -->
   <svg class="hero" id="opening-map" role="img" aria-label="Map of Rhode Island with lines from farms, fishermen and suppliers near and far, all coming in to restaurants in Providence"></svg>
-  <h1 class="hero-title"><span>WHERE DOES YOUR<br>FOOD COME FROM?</span></h1>
+  <!-- After the opening title: Angelo's dish's title comes up, then fades to show Angelo's map -->
+  <div class="hero dish-intro">
+    <h2>Here’s the story of Angelo’s Meatball &amp; Fries</h2>
+  </div>
+  <!-- Once Angelo's map has played: the map fades away and these words come up, before the panels -->
+  <div class="hero interlude"><p>We talked to four different restaurants across Providence to see how much we could find out about where the delicious food was actually coming from. We traced each ingredient as far as we could and came away with…</p></div>
+  <h1 class="hero-title"><span>Every bite you take<br>was grown somewhere.</span></h1>
   <div class="col main"></div>
   <div class="side"></div>
 </section>
@@ -258,6 +294,7 @@
   <article data-tab="Angelo's" data-tab-icon="images_cap/meatball_icon.jpg">
     <div class="head">
       <h2>Angelo's</h2>
+      <p class="dish-name">Meatballs &amp; French Fries</p>
       <img class="portrait" src="images_cap/juliana1.jpg" alt="Juliana" style="object-position: 55% 35%;">
       <!-- Shown to the right of the portrait once this panel has grown to full screen -->
       <div class="head-text">
@@ -267,112 +304,37 @@
       </div>
     </div>
     <div class="body">
-      <!-- Dish: the photo (x 237-1362, y 78-922) keeps its full size. The viewBox leaves room for labels on both sides.
-           Right labels start at x=1500; left labels are right-aligned at x=100.
-           Each .callout: .line = hand-drawn arrow from beside the label in to the food, .head = its arrowhead
-           (tip on the food, at the line's end point), text = label.
-           Each .callouts group is one set: its callouts fade in one by one, then the whole set fades away before
-           the next set. A set can have a data-title (a heading shown top-left, where the restaurant headings sit)
-           and a data-scale with data-focus="x y" (as the set begins, the photo is cropped to that fraction of its
-           size around that point; the photo itself doesn't move or resize). -->
-      <div class="dish">
-        <div class="dish-pin">
-          <svg class="dish-art" viewBox="-120 0 1920 1000" role="img" aria-label="The dish, with arrows pointing to where each ingredient comes from">
-            <image href="images_cap/ang_dish.png" x="237.5" y="78.125" width="1125" height="843.75"/>
-
-            <!-- Set 1: the whole dish -->
-            <g class="callouts">
-            <!-- right side -->
-            <g class="callout">
-              <path class="line" d="M1488 250 C1350 246 1120 232 1000 256 S800 380 765 450"/>
-              <path class="head" d="M791 434 Q776 442 765 450 Q766 437 760 421"/>
-              <text x="1500" y="256">French Fries</text><text class="sub" x="1500" y="286">Potatoes, oil</text>
-            </g>
-            <g class="callout">
-              <path class="line" d="M1488 740 C1350 746 1140 746 1080 738 S960 690 905 640"/>
-              <path class="head" d="M914 669 Q910 653 905 640 Q917 644 934 644"/>
-              <text x="1500" y="746">Meatballs</text><text class="sub" x="1500" y="776">Beef, breadcrumbs, spices, eggs</text>
-            </g>
-
-            <!-- left side -->
-            <g class="callout">
-              <path class="line" d="M112 280 C220 274 260 268 300 282 S370 340 400 400"/>
-              <path class="head" d="M403 370 Q400 387 400 400 Q390 392 374 386"/>
-              <text x="100" y="286" text-anchor="end">Bread</text><text class="sub" x="100" y="316" text-anchor="end">Flour, yeast, sugar</text>
-            </g>
-            <g class="callout">
-              <path class="line" d="M112 500 C250 500 340 515 430 535 S670 635 810 660"/>
-              <path class="head" d="M781 645 Q795 654 810 660 Q795 665 782 674"/>
-              <text x="100" y="506" text-anchor="end">Tomato Sauce</text><text class="sub" x="100" y="536" text-anchor="end">Tomatoes, oil, spices</text>
-            </g>
-            </g>
-
-            <!-- Set 2: the meatballs -->
-            <g class="callouts" data-title="Meatballs" data-scale="0.85" data-focus="780 430">
-
-            <!-- right side -->
-            <g class="callout">
-              <path class="line" d="M1488 300 C1380 296 1180 300 1080 330 S900 500 856 562"/>
-              <path class="head" d="M884 550 Q868 556 856 562 Q859 549 856 533"/>
-              <text x="1500" y="306">Parmesan</text><text class="sub" x="1500" y="336">Supplier · Town</text>
-            </g>
-            <g class="callout">
-              <path class="line" d="M1488 520 C1420 518 1330 516 1290 522 S1230 532 1194 539"/>
-              <path class="head" d="M1223 550 Q1207 543 1194 539 Q1205 532 1214 518"/>
-              <text x="1500" y="526">Pork</text><text class="sub" x="1500" y="556">Farm name · Town</text>
-            </g>
-            <g class="callout">
-              <path class="line" d="M1488 780 C1360 784 1060 786 960 770 S830 720 789 686"/>
-              <path class="head" d="M799 715 Q794 698 789 686 Q801 690 818 688"/>
-              <text x="1500" y="786">Tomato Sauce</text><text class="sub" x="1500" y="816">Farm name · Town</text>
-            </g>
-
-            <!-- left side -->
-            <g class="callout">
-              <path class="line" d="M112 300 C220 296 420 292 520 300 S680 320 727 337"/>
-              <path class="head" d="M708 313 Q718 327 727 337 Q714 338 699 345"/>
-              <text x="100" y="306" text-anchor="end">Beef</text><text class="sub" x="100" y="336" text-anchor="end">Farm name · Town</text>
-            </g>
-            <g class="callout">
-              <path class="line" d="M112 700 C220 704 440 708 540 700 S690 665 732 646"/>
-              <path class="head" d="M702 642 Q719 645 732 646 Q723 656 717 671"/>
-              <text x="100" y="706" text-anchor="end">Breadcrumbs</text><text class="sub" x="100" y="736" text-anchor="end">Bakery · Town</text>
-            </g>
-            </g>
-          </svg>
-        </div>
-      </div>
-      <!-- Story: large centred text that fills most of a screen, read after the dish scrolls away -->
+      <!-- Written narrative: large centred text that fills most of a screen, then the page scrolls on to Chanman -->
       <div class="story">
         <p>Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat.</p>
         <p>Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur. Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia deserunt mollit anim id est laborum.</p>
       </div>
-      <p>The rest of panel 1 goes here. It scrolls like a normal page, smoothed by Lenis.</p><div class="spacer"></div><p>More of panel 1…</p><div class="spacer"></div></div>
+    </div>
   </article>
   <article data-tab="Chanman">
     <div class="head">
       <h2><span class="short-name">Chanman</span><span class="full-name">Chanman Asian Kitchen</span></h2>
       <p class="dish-name">Beef Delicate Soup</p>
-      <div class="pair">
-        <img class="portrait" src="images_cap/chanman_smile.jpeg" alt="The owner of Chanman holding a bowl of soup" style="object-position: 45% 50%;">
-        <img class="portrait" src="images_cap/chanman_dish.jpeg" alt="Beef Delicate Soup (Salaw Machu Kroeung), with rice on the side" style="object-position: 55% 50%;">
-      </div>
+      <img class="portrait" src="images_cap/chanman_smile.jpeg" alt="The owner of Chanman holding a bowl of soup" style="object-position: 45% 50%;">
     </div>
-    <div class="body"><p>The rest of panel 2 goes here.</p><div class="spacer"></div><p>More of panel 2…</p><div class="spacer"></div></div>
+    <!-- .panel-map: the restaurant's map, which plays as you scroll through it (the script adds the frame) -->
+    <div class="body"><div class="panel-map" data-map="chanman_proto.html" data-length="358" data-title="Map of where each ingredient in Chanman's Beef Delicate Soup comes from"></div><p>The rest of panel 2 goes here.</p><div class="spacer"></div><p>More of panel 2…</p><div class="spacer"></div></div>
   </article>
   <article data-tab="La Gran Parada">
     <div class="head">
       <h2>La Gran Parada</h2>
+      <p class="dish-name">Arroz con Guandules</p>
       <img class="portrait" src="images_cap/lagran_chef.jpeg" alt="The owners of La Gran Parada, one holding a plate of food" style="object-position: 55% 65%;">
     </div>
-    <div class="body"><p>The rest of panel 3 goes here.</p><div class="spacer"></div><p>More of panel 3…</p><div class="spacer"></div></div>
+    <div class="body"><div class="panel-map" data-map="lagranparada_prototype.html" data-length="868" data-title="Map of where the ingredients at La Gran Parada come from"></div><p>The rest of panel 3 goes here.</p><div class="spacer"></div><p>More of panel 3…</p><div class="spacer"></div></div>
   </article>
   <article data-tab="F&L's">
     <div class="head">
       <h2>Frank &amp; Laurie's</h2>
+      <p class="dish-name">Tomato Salad with Green Crab &amp; Chili Crisp</p>
       <img class="portrait" src="images_cap/F&amp;L/IMG_2597.JPG" alt="Eric, the chef at Frank &amp; Laurie's, holding the tomato salad" style="object-position: 45% 35%;">
     </div>
-    <div class="body"><p>The rest of panel 4 goes here.</p><div class="spacer"></div><p>More of panel 4…</p><div class="spacer"></div></div>
+    <div class="body"><div class="panel-map" data-map="fl_reverse.html" data-length="1027" data-title="Map of where the ingredients in Frank &amp; Laurie's dish come from"></div><p>The rest of panel 4 goes here.</p><div class="spacer"></div><p>More of panel 4…</p><div class="spacer"></div></div>
   </article>
 </div>
 
@@ -434,6 +396,35 @@
   ).join('');
   const panels = [...reading.querySelectorAll('.panel')];
 
+  // --- Restaurant maps inside the panels: each .panel-map is an empty stretch of its panel, as tall as the
+  // map's story needs (data-length, in vh). The map itself is in a frame fixed to the screen, outside the
+  // panels (the panels get moved and pinned as they wipe in, which would reload or hide a frame inside them).
+  // The frame rides along with its stretch: it scrolls in with it, holds still at the top of the screen while
+  // the story plays, and scrolls away with it at the end. ---
+  reading.querySelectorAll('.panel-map').forEach((box) => {
+    if (box.dataset.length) box.style.height = `${box.dataset.length}vh`;
+    const frame = document.body.appendChild(Object.assign(document.createElement('iframe'), {
+      className: 'map-frame', src: box.dataset.map, title: box.dataset.title || '', tabIndex: -1 }));
+    const panel = box.closest('.panel');
+    let progress = 0;
+    const send = () => frame.contentWindow && frame.contentWindow.postMessage({ mapProgress: progress }, '*');
+    addEventListener('message', (e) => {
+      if (e.source === frame.contentWindow && e.data && e.data.mapReady) send();   // loaded: catch it up
+    });
+    const follow = () => {
+      const r = box.getBoundingClientRect(), H = innerHeight;
+      const shown = r.top < H && r.bottom > 0 && panel.style.visibility !== 'hidden';
+      frame.style.visibility = shown ? 'visible' : 'hidden';
+      if (!shown) return;
+      const y = r.top > 0 ? r.top : Math.min(0, r.bottom - H);   // coming in, holding, or leaving
+      frame.style.transform = `translateY(${y}px)`;
+      const p = gsap.utils.clamp(0, 1, -r.top / (r.height - H));
+      if (p !== progress) { progress = p; send(); }
+    };
+    lenis.on('scroll', follow);
+    gsap.ticker.add(follow);   // also each frame, so it keeps up while the page's pins and wipes move things
+  });
+
   function setCurrent(i) {
     if (i === current) return;
     current = i;
@@ -470,16 +461,30 @@
 
   tl
     .fromTo('.hero-title', { yPercent: 0, autoAlpha: 1 }, { yPercent: -180, autoAlpha: 0, duration: 1 }, 0)
-    .fromTo('#opening-map', { autoAlpha: 1 }, { autoAlpha: 0, duration: 0.7 }, 0.3)   // the opening map fades, uncovering Angelo's
-    // The map's story plays through, starting as the title lifts away
-    .to(map, { p: 1, duration: MAP_LENGTH, onUpdate: sendMap }, 0.5)
-    // Then the first panel slides up over the map, and the others follow.
+    // Angelo's dish and its title come up over the opening map, hold, then fade to show Angelo's map
+    .fromTo('.dish-intro', { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.8 }, 0.4)
+    .fromTo('.dish-intro h2', { autoAlpha: 0, y: 24 }, { autoAlpha: 1, y: 0, duration: 0.6 }, '<0.3')
+    .set('#opening-map', { autoAlpha: 0 })   // hidden behind the dish, so Angelo's map is underneath it
+    .to({}, { duration: 1.4 })
+    .to('.dish-intro', { autoAlpha: 0, duration: 0.8 }, '>')
+    // The map's story plays through as the dish fades away
+    .to(map, { p: 1, duration: MAP_LENGTH, onUpdate: sendMap }, '<0.3')
+    // The map fades away to a plain page, the words come up in the middle and hold long enough to read
+    .fromTo('.interlude', { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.8 }, '>')
+    .fromTo('.interlude p', { autoAlpha: 0, y: 24 }, { autoAlpha: 1, y: 0, duration: 0.6 }, '>-0.1')
+    .to({}, { duration: 1.4 })
+    // Then the first panel slides up over the words, and the others follow.
     .fromTo('.main', { yPercent: 100 }, { yPercent: 0, duration: 1 }, '>')
     .fromTo('.side .col', { yPercent: 100 }, { yPercent: 0, duration: 1, stagger: 0.12 }, '<0.15')
     .to({}, { duration: 0.6 })   // hold so all the panels are readable side by side
     // Step 2: the others are pushed off to the right, the first grows to full screen
     .to('.side', { xPercent: 100, duration: 1 }, '>')
     .to('.main', { width: '100%', paddingLeft: pad, paddingTop: pad, paddingRight: () => pad() + 48, duration: 1 }, '<')
+    // The dish's name makes room for itself as the panel grows (hidden while all the panels are up)...
+    .set('.main .dish-name', { display: 'block', autoAlpha: 0 }, '<')
+    .set('.main .portrait', { height: 'calc(82vh - 3.5rem)' }, '<')
+    // ...and fades in once the panel has slid all the way across
+    .fromTo('.main .dish-name', { autoAlpha: 0, y: 12 }, { autoAlpha: 1, y: 0, duration: 0.5 }, '<1')   // 1 = how long the panel takes to grow
     // Step 3: the text beside the portrait fades up, then holds long enough to read
     .fromTo('.main .head-text', { autoAlpha: 0, y: 24 }, { autoAlpha: 1, y: 0, duration: 0.6 }, '>')
     .to({}, { duration: 0.6 });

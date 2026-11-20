@@ -127,6 +127,7 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
 <script>
   gsap.registerPlugin(ScrollTrigger);
+  const embedded = window.parent !== window;   // shown inside intro.html, which drives the story with its own scroll
 
   // ============ THE DATA ============
   // Coordinates are [longitude, latitude]. Where there's no street address yet, the town centre is used.
@@ -477,9 +478,18 @@
     });
 
     // Scroll length: how much scrolling each step takes (lower = quicker). scrub: how long the map takes to catch up.
-    document.querySelector('.scroller').style.height = `${100 + tl.duration() * 60}vh`;
+    const scrollLength = 100 + tl.duration() * 60;   // in vh
+    document.querySelector('.scroller').style.height = embedded ? '100vh' : `${scrollLength}vh`;
     layout(); render();
-    ScrollTrigger.create({ animation: tl, trigger: '.scroller', start: 'top top', end: 'bottom bottom', scrub: 0.5 });
+    if (embedded) {
+      // Shown inside intro.html: that page's scroll drives the story, sent here as { mapProgress: 0 to 1 }
+      addEventListener('message', (e) => {
+        if (e.data && typeof e.data.mapProgress === 'number') tl.progress(e.data.mapProgress);
+      });
+      parent.postMessage({ mapReady: true, length: scrollLength }, '*');
+    } else {
+      ScrollTrigger.create({ animation: tl, trigger: '.scroller', start: 'top top', end: 'bottom bottom', scrub: 0.5 });
+    }
     addEventListener('resize', () => { layout(); render(); });
   });
 </script>

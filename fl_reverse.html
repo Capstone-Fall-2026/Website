@@ -109,14 +109,6 @@
   .photo { position: absolute; left: 0; top: 0; transform-origin: 0 0; will-change: transform; pointer-events: none; transition: opacity .3s; }
   .photo.out { opacity: 0; }   /* no room for it just now */
   .photo img { display: block; width: 100%; height: 100%; object-fit: cover; border-radius: 4px; visibility: hidden; }
-  /* The dish itself, shown with the opening captions and gone before the first ingredient comes in.
-     It sits below the caption, centred across the page (the script shifts it back by half its width). */
-  .dish-photo {
-    position: absolute; left: 50%; bottom: var(--pad); z-index: 1;
-    height: min(62vh, 40rem); max-width: calc(100vw - 2 * var(--pad));
-    object-fit: cover; border-radius: 24px; visibility: hidden;   /* same rounded corners as the intro's photos */
-  }
-  @media (max-width: 760px) { .dish-photo { display: none; } }
 
   /* Narrow screens: the plate list moves to the bottom */
   @media (max-width: 760px) {
@@ -131,7 +123,6 @@
 <div class="scroller">
   <div class="stage">
     <svg id="map" aria-label="Map of where each ingredient in Frank &amp; Laurie's tomato salad comes from"></svg>
-    <img class="dish-photo" id="dish-photo" src="images_cap/fl_dish.jpg" alt="Frank &amp; Laurie's tomato salad, topped with herbs and chili crisp">
     <p class="caption" id="intro">Frank &amp; Laurie's, an upscale new-American diner, opened in 2024 with a mission to highlight quality, seasonal ingredients. For Eric, the founder and head chef, “Nothing goes on if it's not coming from around here.”</p>
     <div class="receipt" id="receipt">
       <h2>Tomato Salad</h2>
@@ -148,6 +139,7 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
 <script>
   gsap.registerPlugin(ScrollTrigger);
+  const embedded = window.parent !== window;   // shown inside intro.html, which drives the story with its own scroll
 
   // ============ THE DATA ============
   // Coordinates are [longitude, latitude]. Where there's no street address yet, the town centre is used.
@@ -785,15 +777,10 @@
     // More opening captions, shown one after another before the first stop
     const introMore = ['For Eric, the story of an ingredient matters almost as much as the ingredient itself.'];
 
-    const dishPhoto = document.getElementById('dish-photo');
-    gsap.set(dishPhoto, { xPercent: -50 });   // centred on the page (GSAP owns its transform, as it also fades it up)
     tl.to(restaurant.state, { a: 1, duration: 0.4 });
     fadeIn(caption, '<');
-    fadeIn(dishPhoto, '<');   // the dish comes in with the opening caption
     tl.to({}, { duration: 0.6 });
     introMore.forEach((text) => { sayNext(text); tl.to({}, { duration: 0.6 }); });
-    tl.to({}, { duration: 0.8 });                        // it lingers a while after the captions
-    tl.to(dishPhoto, { autoAlpha: 0, duration: 1 });     // then fades out slowly, before the first ingredient's stop
 
     let prevItem = null, prevOwner = null, shownPhotos = [];
     stops.forEach((t, i) => {
@@ -845,9 +832,18 @@
     tl.to({}, { duration: 1.2 });
 
     // Scroll length: how much scrolling each step takes (lower = quicker). scrub: how long the map takes to catch up.
-    document.querySelector('.scroller').style.height = `${100 + tl.duration() * 30}vh`;
+    const scrollLength = 100 + tl.duration() * 30;   // in vh
+    document.querySelector('.scroller').style.height = embedded ? '100vh' : `${scrollLength}vh`;
     layout(); render();
-    ScrollTrigger.create({ animation: tl, trigger: '.scroller', start: 'top top', end: 'bottom bottom', scrub: 0.8 });
+    if (embedded) {
+      // Shown inside intro.html: that page's scroll drives the story, sent here as { mapProgress: 0 to 1 }
+      addEventListener('message', (e) => {
+        if (e.data && typeof e.data.mapProgress === 'number') tl.progress(e.data.mapProgress);
+      });
+      parent.postMessage({ mapReady: true, length: scrollLength }, '*');
+    } else {
+      ScrollTrigger.create({ animation: tl, trigger: '.scroller', start: 'top top', end: 'bottom bottom', scrub: 0.8 });
+    }
     addEventListener('resize', () => { layout(); render(); });
     document.fonts.ready.then(() => { layout(); render(); });   // the captions' real height, in the real font
 
