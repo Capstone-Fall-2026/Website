@@ -72,6 +72,10 @@
     box-shadow: 0 0 28px 20px var(--p1);
     font: clamp(22px, 1.9vw, 28px)/1.35 var(--subtitle-font), system-ui, sans-serif;
   }
+  .translation-note {
+    position: absolute; bottom: var(--pad); left: var(--pad); margin: 0;
+    color: var(--muted); font-size: 15px; pointer-events: none;
+  }
 
   /* The plate list, like an order slip */
   .receipt {
@@ -111,6 +115,7 @@
       <h2>Arroz con Guandules</h2>
       <div id="rows"></div>
     </div>
+    <p class="translation-note">*all quotes translated from Spanish</p>
     <div class="loading" id="loading">Loading map…</div>
   </div>
 </div>
@@ -136,16 +141,16 @@
   //   type: 'name' → named in the plate list/key only; no dot, map label, or arrow
   const supplierList = [
     { name: 'America’s Fresh Produce', place: 'Providence, RI', at: [-71.4391190, 41.8005110], side: 'right',
-      items: ['Las verduras', 'El sofrito (ajo, cebolla, apio)'], say: 'TK', arrowLane: -1 },
+      items: ['Vegetables', 'Sofrito (garlic, onion, celery)'], say: 'TK', arrowLane: -1 },
     { name: 'Yell-O-Glow', place: 'Everett, MA', at: [-71.0537167, 42.3956940], side: 'right',
-      items: ['El arroz'], say: 'TK' },
+      items: ['Rice'], say: 'TK' },
     { name: 'Genere Foods', place: 'Providence, RI', at: [-71.4391190, 41.8005110], side: 'right',
-      items: ['El arroz'], say: 'TK', arrowLane: 1 },
+      items: ['Rice'], say: 'TK', arrowLane: 1 },
     { name: 'Delta Food Imports', place: 'Holliston, MA', at: [-71.4296280, 42.2296922], side: 'right',
-      items: ['Los guandules'], say: 'TK',
+      items: ['Guandules (pigeon peas)'], say: 'TK',
       then: [{ name: 'Andrés Ospina', place: '', type: 'name', say: 'TK' }] },
     { name: 'Restaurant Depot', place: 'Cranston, RI', at: [-71.4404817, 41.7948063], side: 'left',
-      items: ['El sofrito (ajo, cebolla, apio)', 'Pasta de tomate', 'Aceite'], say: 'TK' },
+      items: ['Sofrito (garlic, onion, celery)', 'Tomato paste', 'Oil'], say: 'TK' },
   ];
   const supplierOrder = [
     supplierList[1], supplierList[3], supplierList[2], supplierList[0], supplierList[4],
@@ -198,9 +203,9 @@
     { caption: '“It’s something we grew up with; everyone in the Dominican Republic knows how to make it.”', stops: [] },
     { caption: 'Owner Manuel “has been buying rice and various vegetables from Yell-O-Glow for 15 to 20 years. He is incredibly loyal when it comes to vendors,” Albania said.', stops: [supplierList[1].chain[0]] },
     { caption: 'The restaurant always sources its guandules (pigeon peas) from Andrés Ospina, a vendor with Delta Food Imports. He “offers the best quality,” Albania said.', stops: [supplierList[3].chain[0]] },
-    { caption: 'Depending on price, the restaurant also sources rice from Génere Foods, where it has been sourcing for TK years. “We know all our vendors, and they know us. There’s a sense of mutual respect,” Albania said.', stops: [supplierList[2].chain[0]] },
+    { caption: 'Depending on price, the restaurant also sources rice from Génere Foods. “We know all our vendors, and they know us. There’s a sense of mutual respect,” Albania said.', stops: [supplierList[2].chain[0]] },
     { caption: 'La Gran Parada sources vegetables and spices from TK at America’s Fresh Produce, a sister company to Génere Foods. Génere also owns Bonollos Provisions and recently acquired Warwick Poultry.', stops: [supplierList[0].chain[0]] },
-    { caption: 'Other ingredients for the dish come from Restaurant Depot. Manuel doesn’t have a personal relationship with anyone there because of its scale, “but they notice us because we spend about 200,000 a year buying groceries,” Albania said.', stops: [supplierList[4].chain[0]] },
+    { caption: 'Manuel doesn’t have a personal relationship with anyone at Restaurant Depot because of its scale, “but they notice us because we spend about $200,000 a year buying groceries,” Albania said.', stops: [supplierList[4].chain[0]] },
   ];
   // ============ THE PLATE LIST ============
   const rowsEl = document.getElementById('rows');
