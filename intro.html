@@ -9,8 +9,8 @@
     --bg: #1c2227;
     --p1: #fffaee;
     --ink: #14191c;
-    --p2: #370096;
-    --ink2: #370096;
+    --p2: #2626ee;
+    --ink2: #2626ee;
     --accent: #1f5f8b;
     --pad: clamp(24px, 5vw, 72px);
     --pad-r: calc(var(--pad) + 48px);   /* keeps text clear of the side tabs */
@@ -274,7 +274,7 @@
   <svg class="hero" id="opening-map" role="img" aria-label="Map of Rhode Island with lines from farms, fishermen and suppliers near and far, all coming in to restaurants in Providence"></svg>
   <!-- After the opening title: Angelo's dish's title comes up, then fades to show Angelo's map -->
   <div class="hero dish-intro">
-    <h2>Here’s the story of Angelo’s Meatball &amp; Fries</h2>
+    <h2>Here’s the story of one restaurant’s meatballs and fries</h2>
   </div>
   <!-- Once Angelo's map has played: the map fades away and these words come up, before the panels -->
   <div class="hero interlude"><p>We talked to four different restaurants across Providence to see how much we could find out about where the delicious food was actually coming from. We traced each ingredient as far as we could and came away with…</p></div>
@@ -441,12 +441,13 @@
   const map = { p: 0 };
   const sendMap = () => mapFrame.contentWindow && mapFrame.contentWindow.postMessage({ mapProgress: map.p }, '*');
   addEventListener('message', (e) => { if (e.data && e.data.mapReady) sendMap(); });   // the map has loaded: catch it up
-  // The opening map (opening_map.js), drawn right here on the page: the question shows alone for a moment
-  // (delay), then every line comes in together (duration)
+  // The opening map (opening_map.js), drawn right here on the page: the question shows on its own, then as you
+  // scroll, every line draws in together
   const openingMap = OpeningMap(document.getElementById('opening-map'));
   addEventListener('resize', openingMap.draw);
-  if (reduceMotion) openingMap.show(1);
-  else gsap.to({ p: 0 }, { p: 1, delay: 1.2, duration: 2.4, ease: 'power2.inOut', onUpdate() { openingMap.show(this.targets()[0].p); } });
+  const lines = { p: reduceMotion ? 1 : 0 };   // how far the opening map's lines have drawn in, 0 to 1
+  openingMap.show(lines.p);
+  const LINES = 1.5, OPEN = LINES + 0.5;   // the lines take LINES to draw in; the question lifts away at OPEN, after a pause
   const MAP_LENGTH = 12;   // how long the map's story lasts, compared with the panel steps below (each about 1)
 
   const tl = gsap.timeline({
@@ -460,9 +461,11 @@
   });
 
   tl
-    .fromTo('.hero-title', { yPercent: 0, autoAlpha: 1 }, { yPercent: -180, autoAlpha: 0, duration: 1 }, 0)
+    // First the opening map's lines all draw in together as you scroll, while the question stays put
+    .to(lines, { p: 1, duration: LINES, ease: 'power1.inOut', onUpdate: () => openingMap.show(lines.p) }, 0)
+    .fromTo('.hero-title', { yPercent: 0, autoAlpha: 1 }, { yPercent: -180, autoAlpha: 0, duration: 1 }, OPEN)
     // Angelo's dish and its title come up over the opening map, hold, then fade to show Angelo's map
-    .fromTo('.dish-intro', { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.8 }, 0.4)
+    .fromTo('.dish-intro', { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.8 }, OPEN + 0.4)
     .fromTo('.dish-intro h2', { autoAlpha: 0, y: 24 }, { autoAlpha: 1, y: 0, duration: 0.6 }, '<0.3')
     .set('#opening-map', { autoAlpha: 0 })   // hidden behind the dish, so Angelo's map is underneath it
     .to({}, { duration: 1.4 })

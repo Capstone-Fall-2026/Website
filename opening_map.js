@@ -12,7 +12,9 @@
   // Every trail we can trace, copied from the restaurant maps: [from, to] as [longitude, latitude].
   // Only the last leg into each restaurant is drawn (that's what shows on screen around Rhode Island).
   // La Gran Parada isn't here yet: its map only has placeholder suppliers so far.
-  const angelos = [-71.4230, 41.8245], chanman = [-71.4128, 41.8240], fl = [-71.3990, 41.8190];
+  // Every line ends at the same point, the centre of Providence (downtown, by Kennedy Plaza)
+  const providence = [-71.4128, 41.8240];
+  const angelos = providence, chanman = providence, fl = providence;
   const trails = [
     // Angelo's
     { from: [-71.5167, 41.6967], to: angelos },   // Quality Beef, West Warwick
@@ -46,14 +48,15 @@
     const svg = d3.select(svgElement);
     let drawn = [], progress = 0;
 
-    // Each line drawn as far as `progress`; the far end's dot shows as its line sets off, the Providence
-    // end's once it arrives
+    // Each line drawn as far as `progress`. The far end's dot grows in as its line sets off (not before), and
+    // the Providence end's grows in as the line arrives.
+    const clamp01 = (t) => Math.max(0, Math.min(1, t));
     function show(p) {
       if (p !== undefined) progress = p;
       drawn.forEach(({ path, len, from, to }) => {
         path.attr('stroke-dashoffset', len * (1 - progress)).style('opacity', progress > 0 ? 1 : 0);
-        if (from) from.style('opacity', progress > 0 ? 1 : 0);
-        to.style('opacity', progress >= 1 ? 1 : 0);
+        if (from) from.attr('r', dotRadius * clamp01(progress / 0.06));            // over the first bit of the line
+        to.attr('r', dotRadius * clamp01((progress - 0.94) / 0.06));               // over the last bit
       });
     }
 
@@ -73,7 +76,7 @@
       mapLines(NE_HIRES.borders, outline.borders);
       mapLines(NE_HIRES.coast, outline.coast);
 
-      // Each trail: a gentle curve ending at its restaurant. One from off screen starts right at the edge of
+      // Each trail: a straight line ending at its restaurant. One from off screen starts right at the edge of
       // the screen, the way it comes from, and draws in from there with the rest.
       const onScreen = (x, y) => x >= 0 && x <= W && y >= 0 && y <= H;
       const dot = (x, y) => svg.append('circle').attr('cx', x).attr('cy', y).attr('r', dotRadius).attr('fill', ink);
@@ -86,10 +89,7 @@
           let r = 0; while (r < l && onScreen(x1 + dx / l * (r + 1), y1 + dy / l * (r + 1))) r += 1;
           x0 = x1 + dx / l * r; y0 = y1 + dy / l * r;
         }
-        const dx = x1 - x0, dy = y1 - y0, len = Math.hypot(dx, dy) || 1;
-        const bend = 0.18 * len * (dx > 0 ? -1 : 1);
-        const cx = (x0 + x1) / 2 + (dy / len) * bend, cy = (y0 + y1) / 2 - (dx / len) * bend;
-        const path = svg.append('path').attr('d', `M${x0},${y0} Q${cx},${cy} ${x1},${y1}`)
+        const path = svg.append('path').attr('d', `M${x0},${y0} L${x1},${y1}`)   // a straight line
           .attr('fill', 'none').attr('stroke', ink).attr('stroke-width', lineWidth).attr('stroke-linecap', 'round');
         const total = path.node().getTotalLength();
         path.attr('stroke-dasharray', `${total} ${total}`);

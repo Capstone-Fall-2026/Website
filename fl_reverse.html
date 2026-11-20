@@ -10,7 +10,7 @@
     --bg: #1c2227;
     --p1: #fffaee;
     --ink: #14191c;
-    --ink2: #370096;              /* the supplier being shown */
+    --ink2: #2626ee;              /* the supplier being shown */
     --faded: #a3a3a3;             /* suppliers already shown, once the next ingredient comes in */
     --faded-opacity: .5;
     --muted: rgba(20, 25, 28, .55);
@@ -40,11 +40,11 @@
      the stops and arrows are SVG on top. */
   #basemap, #map { position: absolute; inset: 0; width: 100%; height: 100%; }
 
-  /* Stops. Each supplier (and the chain behind it) draws in --c: purple while it's being shown, light grey after.
+  /* Stops. Each supplier (and the chain behind it) draws in --c: blue while it's being shown, light grey after.
      ring = we can see where it comes from (a farm, or a stop with more behind it)
      square = the trail stops here    soft dotted area = we only know roughly where */
   .restaurant circle { fill: var(--ink); }
-  .restaurant .name { fill: var(--ink2); }   /* the restaurant's name in purple */
+  .restaurant .name { fill: var(--ink2); }   /* the restaurant's name in blue */
   .supplier circle { fill: var(--p1); stroke: var(--c); stroke-width: 2.5; }
   .supplier rect { fill: var(--c); }
   .supplier ellipse { fill: var(--c); fill-opacity: .07; stroke: var(--c); stroke-opacity: .5; stroke-width: 1.5; stroke-dasharray: 1 6; stroke-linecap: round; }
@@ -94,7 +94,7 @@
   .group-head .place { color: var(--muted); font: 13px var(--body-font), system-ui; white-space: nowrap; }
   .item {
     padding: .15rem .4rem .15rem 1.1rem; margin: 0 -.4rem; border-radius: 6px;
-    --hl: 0; background: rgba(55, 0, 150, calc(var(--hl) * .08));
+    --hl: 0; background: rgba(38, 38, 238, calc(var(--hl) * .08));
     visibility: hidden;
   }
   .item.chain { color: var(--muted); font-size: 13px; padding-left: 1.8rem; }   /* where a supplier gets it from */
