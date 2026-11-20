@@ -136,6 +136,12 @@
   .pair .portrait { flex: 1 1 0; min-width: 0; margin-top: 0; }   /* the pair takes the gap above, so it lines up with the others */
   .panel-head .content:has(.pair) { max-width: 80rem; }
   .col .pair .portrait + .portrait { display: none; }
+  /* A restaurant's full name and its dish, shown once its panel slides in; the narrow strip keeps the short name */
+  .full-name, .dish-name { display: none; }
+  .panel-head .full-name { display: inline; }
+  .panel-head .short-name { display: none; }
+  .panel-head .dish-name { display: block; margin: -.5rem 0 1rem; font: var(--intro-title-size)/1.1 var(--subtitle-font), system-ui; color: var(--ink2); }
+  .panel-head .dish-name ~ * .portrait, .panel-head .dish-name ~ .portrait { height: calc(82vh - 3.5rem); }   /* room for the dish's name above */
   /* Text beside the portrait: only in the first panel once it's full screen (the intro fades it in).
      The portrait is at most 40rem wide (.content), so this starts just past it. */
   .head-text {
@@ -345,7 +351,8 @@
   </article>
   <article data-tab="Chanman">
     <div class="head">
-      <h2>Chanman</h2>
+      <h2><span class="short-name">Chanman</span><span class="full-name">Chanman Asian Kitchen</span></h2>
+      <p class="dish-name">Beef Delicate Soup</p>
       <div class="pair">
         <img class="portrait" src="images_cap/chanman_smile.jpeg" alt="The owner of Chanman holding a bowl of soup" style="object-position: 45% 50%;">
         <img class="portrait" src="images_cap/chanman_dish.jpeg" alt="Beef Delicate Soup (Salaw Machu Kroeung), with rice on the side" style="object-position: 55% 50%;">
