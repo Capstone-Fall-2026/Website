@@ -112,7 +112,7 @@
 <div class="scroller">
   <div class="stage">
     <svg id="map" aria-label="Map of where each ingredient in Chanman's dish comes from"></svg>
-    <p class="caption" id="intro">Everything in the dish, traced back as far as we can follow it.</p>
+    <p class="caption" id="intro">He makes everything he can in house.</p>
     <div class="receipt" id="receipt">
       <h2>Beef Delicate Soup (Salaw Machu Kroeung)</h2>
       <div id="rows"></div>
@@ -148,17 +148,21 @@
   //           on the map as small thumbnails beside its dot once the story moves on
   // DRAFT: so far every trail stops at a supplier (all squares); nothing is traced back further yet.
   const supplierList = [
+    // TO CONFIRM: listed at 60 Bath St, Providence, despite the name (placed near there)
+    { name: 'Warwick Poultry',            place: 'Providence, RI', at: [-71.4215, 41.8335], side: 'right',
+      items: ['Chicken'],
+      say: 'He makes the chicken broth from scratch with birds from Warwick Poultry.' },
     // TO CONFIRM: Sunny Market's address (placed in South Providence until we have it)
     { name: 'Sunny Market',               place: 'Providence, RI', at: [-71.4220, 41.8010], side: 'right', together: true,   // together: its ingredients all come up at once
       items: ['Lemongrass', 'Garlic', 'Hard ginger (galangal)', 'Eggplant', 'Celery', 'Salt', 'MSG', 'Sugar',
               'Anchovy fish paste', 'Rice'],
-      say: "Most of the dish comes from Sunny Market in Providence, which wouldn't tell us where any of it comes from." },
+      say: 'The kroeung, a ginger, garlic and lemongrass paste integral to Cambodian cooking, is made in house, too. Nearly all the ingredients he cooks with come from the Vietnamese grocer just across the street.',
+      // sayAfter: a second caption, once its ingredients are on the list
+      sayAfter: 'Unfortunately, the owners of the market did not want to speak with us. Other New England Asian grocers tend to get their ——— but we cannot confirm.' },
     // TO CONFIRM: 26 Morton St, Johnston, per a 2016 state filing (placed at the town centre for now)
     { name: 'Rhode Island Beef & Veal',   place: 'Johnston, RI',   at: [-71.5065, 41.8217], side: 'left',
-      items: ['Beef'] },
-    // TO CONFIRM: listed at 60 Bath St, Providence, despite the name (placed near there)
-    { name: 'Warwick Poultry',            place: 'Providence, RI', at: [-71.4215, 41.8335], side: 'right',
-      items: ['Chicken'] },
+      items: ['Beef'],
+      say: 'The beef comes from Rhode Island Beef & Veal, a ______.' },
   ];
 
   // ============ SET-UP ============
@@ -659,6 +663,13 @@
           tl.to({}, { duration: 0.35 });
           prevItem = r;
         });
+      }
+      if (t === s && s.sayAfter) {   // its second caption, once the ingredients are in
+        const el = stage.appendChild(Object.assign(document.createElement('p'), { className: 'caption', textContent: s.sayAfter }));
+        tl.to(caption, { autoAlpha: 0, duration: 0.3 });
+        fadeIn(el, '<0.3');
+        caption = el;
+        tl.to({}, { duration: 0.8 });
       }
       tl.to({}, { duration: 0.3 });
       prevOwner = s;

@@ -123,7 +123,7 @@
 <div class="scroller">
   <div class="stage">
     <svg id="map" aria-label="Map of where each ingredient in Frank &amp; Laurie's tomato salad comes from"></svg>
-    <p class="caption" id="intro">Frank &amp; Laurie's, an upscale new-American diner, opened in 2024 with a mission to highlight quality, seasonal ingredients. For Eric, the founder and head chef, “Nothing goes on if it's not coming from around here.”</p>
+    <p class="caption" id="intro">For Eric, the founder and head chef, sourcing is everything. <span id="intro-more" style="visibility: hidden">The furthest-flung component is his olive oil, which he imports from a small couple-owned farm in Marche, Italy.</span></p>
     <div class="receipt" id="receipt">
       <h2>Tomato Salad</h2>
       <div id="rows"></div>
@@ -158,21 +158,18 @@
   //           is told, then faded out before the next stop
   // An ingredient can come from more than one supplier (the tomatoes come from three farms); it's listed
   // under each of them, and counted once in the tally.
+  // Listed here from the plate inwards; the story reveals them in the opposite order (bottom to top):
+  // La Calcinara, Chefs' Warehouse, Foggy Notion, Moonrose, Wishing Stone, The Ellen Marie, Shell and Claw, Maine Garum
   const supplierList = [
-    { name: 'Wishing Stone Farm', place: 'Little Compton, RI', at: [-71.1717, 41.5101], side: 'right', farm: true,
-      items: ['Tomatoes', 'Garlic', 'Onion'],
-      photos: [['wishing_fl.webp', 'Farmers at Wishing Stone Farm']],
-      // The last stop before the plate
-      say: "Wishing Stone is thought to be the oldest organic farm in Rhode Island. “We're supporting them with money because I really need them to stick around,” Eric says. “For quality's sake.”" },
-    { name: 'Moonrose Farm',      place: 'Rehoboth, MA',        at: [-71.2747, 41.7893], side: 'right', farm: true,   // 88 Mason St
-      items: ['Tomatoes'],
-      photos: [['moonrose_fl.avif', 'Farmers at Moonrose Farm']],
-      say: "“It all starts with them,” Eric says of the farms. “Taste is better for the most part. I'm also big on keeping dollars in the local economy.”" },
-    { name: 'Foggy Notion Farm',  place: 'Johnston, RI',        at: [-71.5410, 41.8439], side: 'left', farm: true, lift: 50,   // 90 Brown Ave; label raised clear of Frank & Laurie's
-      items: ['Tomatoes', 'Herbs (vary week to week)'],
-      photos: [['farmerfoggy_fl.webp', 'A farmer at Foggy Notion Farm']],
-      // First of the farms to appear (the story runs in reverse)
-      say: "It's the tail end of summer, and his favorite farms are still supplying the tomatoes for his salad. Eric lists off the many local farms right away. The herbs come mostly from Foggy Notion, and change week to week." },
+    // Sends its garum straight to the restaurant; Shell and Claw (behind it) is revealed first
+    { name: 'Maine Garum',        place: 'Waldoboro, ME',       at: [-69.3756, 44.0953], side: 'right', short: 'Maine',               // town centre
+      items: ['Garum fish sauce'],
+      say: 'Maine Garum processes the inedible bits of the crab that would’ve gone to waste into garum, a traditional style of fish sauce popular in Ancient Rome and Vietnam.',
+      then: [
+        { name: 'Shell and Claw', place: 'Brave Boat Harbor, ME', at: [-70.6556, 43.0995], farm: true, short: 'Maine',
+          photos: [['shellclaw_fl.jpg', 'Shell and Claw']],
+          say: 'The umami punch comes from fish sauce made of fermented green crabs. These crabs are caught by Shell & Claw up in Maine, a fishery started by a former marine-science teacher and his student who wanted to fight back against the invasive species in their bay.' },
+      ] },
     // listOnly: Dune Brothers (which processes the crabs) is named in the plate list but not drawn on the map,
     // so the fishermen's arrow runs straight to the restaurant
     { name: 'Dune Brothers',      place: 'Providence, RI',      at: [-71.4128, 41.8240], side: 'right', listOnly: true,
@@ -181,32 +178,34 @@
         // A fishing boat, so it's placed out in the middle of the bay (marked as the source, like a farm)
         { name: 'The Ellen Marie', place: 'fishermen in Narragansett Bay, RI', at: [-71.3600, 41.6200], farm: true,
           photos: [['ellenmarie_fl.jpg', 'Swav Hermanowski holding two striped bass']],
-          say: 'The chili crisp uses green crab, an invasive species, caught by Swav Hermanowski in Narragansett Bay and processed by Dune Brothers, a Rhode Island restaurant that works to support local fishermen. Eric calls it a “web of interconnectivity.”' },
+          say: 'Bits of green crab crisp dot the salad. The shellfish, an invasive species, were caught by _____. He supplies for Dune Brothers, a Providence fishmonger and restaurant that supports local and sustainable fishing.' },
       ] },
-    // Sends its garum straight to the restaurant (after the nearby suppliers, so the camera only heads up to
-    // Maine once)
-    { name: 'Maine Garum',        place: 'Waldoboro, ME',       at: [-69.3756, 44.0953], side: 'right', short: 'Maine',               // town centre
-      items: ['Garum fish sauce'],
-      say: 'Liam Fisher, a Rhode Islander by birth, then ferments the inedible parts into the umami powerhouse that tops the salad.',
-      then: [
-        { name: 'Shell and Claw', place: 'Brave Boat Harbor, ME', at: [-70.6556, 43.0995], farm: true, short: 'Maine',
-          photos: [['shellclaw_fl.jpg', 'Shell and Claw']],
-          say: 'Eric uses garum, a fish sauce made up in Maine. It came out of a campaign to tackle the green crab invasion in the Northeast: Mike Masi, a marine science teacher turned fisherman, sends his catch to chefs around the region.' },
-      ] },
-    // After the Maine stops and before Italy, so the camera only leaves New England once
+    { name: 'Wishing Stone Farm', place: 'Little Compton, RI', at: [-71.1717, 41.5101], side: 'right', farm: true,
+      items: ['Tomatoes', 'Garlic', 'Onion'],
+      photos: [['wishing_fl.webp', 'Farmers at Wishing Stone Farm']],
+      say: 'One of them, ___, is the oldest farm in Rhode Island, in part thanks to chefs like Frank & Laurie’s. “Taste is better for the most part. I’m also big on keeping dollars in the local economy, that’s a big part of it for me. We’re supporting them with money because I really need them to stick around. For quality’s sake.”' },
+    // No caption of its own: it comes in while the farms' caption (Foggy Notion's) is still showing
+    { name: 'Moonrose Farm',      place: 'Rehoboth, MA',        at: [-71.2747, 41.7893], side: 'right', farm: true,   // 88 Mason St
+      items: ['Tomatoes'],
+      photos: [['moonrose_fl.avif', 'Farmers at Moonrose Farm']] },
+    { name: 'Foggy Notion Farm',  place: 'Johnston, RI',        at: [-71.5410, 41.8439], side: 'left', farm: true, lift: 50,   // 90 Brown Ave; label raised clear of Frank & Laurie's
+      items: ['Tomatoes', 'Herbs (vary week to week)'],
+      photos: [['farmerfoggy_fl.webp', 'A farmer at Foggy Notion Farm']],
+      say: 'Any star of the show is local: “nothing goes on if it’s not mostly from around here.” It’s the tail end of summer when we talk, and his favorite farms are still supplying tomatoes. Eric lists half a dozen local farms right away that he uses across the menu. This week three of them send tomatoes, and one sends the herbs that brighten the salad.' },
     { name: "Chefs' Warehouse",   place: 'New Bedford, MA',     at: [-70.9358, 41.6594], side: 'right',               // 2301 Purchase St
       items: ['Chili flakes'],
-      say: "Most of the last few things that can't be sourced locally, Eric buys from Chefs' Warehouse, a restaurant supplier aimed at higher-end places. Its chili flakes are made from peppers grown somewhere in China or India. We don't know where.",
+      say: 'There’s only a handful of ingredients he stocks from a major restaurant distributor, Chefs’ Warehouse. It might be the pumpkin seeds sprinkled on a soup, or in this case, the chili flakes for the chili crisp. The multinational distributor (a smaller, more luxury-oriented competitor to Sysco) doesn’t list its country of origin, but they’re likely sourced from China or India, two of the biggest exporters of the spice.',
       then: [
         // listOnly: named in the plate list under Chefs' Warehouse, but not drawn on the map (no arrow, and the
         // camera doesn't go out to Asia). Take it out to put the shaded areas over China and India back.
         { name: 'Chili peppers', place: 'grown somewhere in China or India', at: [103, 35], area: [400, 260], side: 'right',
           also: [{ at: [79, 22], area: [170, 210] }], listOnly: true },
       ] },
+    // The first stop of the story
     { name: 'La Calcinara',       place: 'Candia, Ancona, Italy', at: [13.4858, 43.5709], side: 'right', farm: true,  // Via Calcinara 102/a
       items: ['Olive oil'],
       photos: [['oliveoil_fl.jpg', 'Olive oil from La Calcinara']],
-      say: 'The olive oil comes from La Calcinara, a couple-owned farm in Marche, central Italy.' },
+      join: 'intro-more' },   // join: no new caption; the rest of the opening caption (this id) fades in beside the first sentence
   ];
 
   // ============ SET-UP ============
@@ -458,8 +457,9 @@
     const newEngland = around([restaurant, ...stops.filter((u) => u.local)].map((u) => u.xy));
     const region = around([restaurant, ...stops.filter((u) => u.regional)].map((u) => u.xy));
     const frames = stops.map((t, i) => {
-      const ahead = stops.slice(i);   // this stop and the ones still to come
-      return ahead.some((u) => !u.regional) ? country : ahead.some((u) => !u.local) ? region : newEngland;
+      // Each stop gets the closest view that shows it: the nearby ones (Chefs' Warehouse, the farms, the boat) the
+      // New England close-up, so their names show; Maine the wider region; Italy the whole map
+      return !t.regional ? country : !t.local ? region : newEngland;
     });
     const closeFrames = [newEngland];   // the ingredient lists show in this view and fade on the way out
 
@@ -775,7 +775,7 @@
       caption = el;
     };
     // More opening captions, shown one after another before the first stop
-    const introMore = ['For Eric, the story of an ingredient matters almost as much as the ingredient itself.'];
+    const introMore = [];   // more opening captions, shown one after another before the first stop
 
     tl.to(restaurant.state, { a: 1, duration: 0.4 });
     fadeIn(caption, '<');
@@ -794,6 +794,7 @@
         tl.set(cam, { at: i });
       }
       if (t.say) sayNext(t.say);   // swap the caption
+      if (t.join) tl.fromTo('#' + t.join, { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.4 }, '>');   // or add to it
       // The stop arrives once the camera has settled (names appear at full strength straight away)
       const here = tl.duration();
       if (first) {   // a new supplier: it comes forward and the previous one fades back to grey

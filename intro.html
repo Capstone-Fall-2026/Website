@@ -176,7 +176,7 @@
      The portrait is at most 40rem wide (.content), so this starts just past it. */
   .head-text {
     position: absolute; top: var(--pad); bottom: var(--pad);
-    left: calc(var(--pad) + 40rem + clamp(2rem, 4vw, 5rem)); right: var(--pad-r);
+    left: calc(var(--pad) + 40rem + clamp(.75rem, 1.2vw, 1.25rem)); right: var(--pad-r);
     max-width: 36rem; display: flex; flex-direction: column; justify-content: center;
     visibility: hidden;
   }
@@ -190,7 +190,15 @@
   /* ---------- After the pin releases, all panels scroll here one after another ---------- */
   .reading { min-height: 100vh; background: var(--p1); }
   .panel { position: relative; background: var(--p1); padding: 0 var(--pad-r) 20vh var(--pad); }
-  .panel-head { height: 100vh; padding-top: var(--pad); }
+  .panel-head { position: relative; height: 100vh; padding-top: var(--pad); }
+  /* Words beside a panel's portrait, once it has slid in; the portrait is at most 40rem wide (.content) */
+  .head-note { display: none; }
+  .panel-head .head-note {
+    position: absolute; top: var(--pad); bottom: var(--pad); margin: 0;
+    left: calc(var(--pad) + 40rem + clamp(.75rem, 1.2vw, 1.25rem)); right: 3.5rem; max-width: none;   /* right up to the photo, and out to the side tabs */
+    display: flex; flex-direction: column; justify-content: center;
+    font: clamp(22px, 1.9vw, 28px)/1.45 var(--body-font), system-ui, sans-serif; color: var(--ink);   /* the light (not bold) font */
+  }
 
   /* ---------- Wipe: the next panel's head slides in over the end of the previous one ---------- */
   .wipe {
@@ -316,9 +324,11 @@
       <h2><span class="short-name">Chanman</span><span class="full-name">Chanman Asian Kitchen</span></h2>
       <p class="dish-name">Beef Delicate Soup</p>
       <img class="portrait" src="images_cap/chanman_smile.jpeg" alt="The owner of Chanman holding a bowl of soup" style="object-position: 45% 50%;">
+      <!-- Shown beside the portrait once this panel has slid in (not in the narrow strip) -->
+      <p class="head-note">For Teech, owner and chef of Chanman Asian Kitchen, using “real ingredients” is what makes his dishes shine. The Cambodian-fusion restaurant opened in 1986, just a few years after Teech immigrated to Rhode Island.</p>
     </div>
     <!-- .panel-map: the restaurant's map, which plays as you scroll through it (the script adds the frame) -->
-    <div class="body"><div class="panel-map" data-map="chanman_proto.html" data-length="358" data-title="Map of where each ingredient in Chanman's Beef Delicate Soup comes from"></div><p>The rest of panel 2 goes here.</p><div class="spacer"></div><p>More of panel 2…</p><div class="spacer"></div></div>
+    <div class="body"><div class="panel-map" data-map="chanman_proto.html" data-length="436" data-title="Map of where each ingredient in Chanman's Beef Delicate Soup comes from"></div><p>The rest of panel 2 goes here.</p><div class="spacer"></div><p>More of panel 2…</p><div class="spacer"></div></div>
   </article>
   <article data-tab="La Gran Parada">
     <div class="head">
@@ -333,8 +343,10 @@
       <h2>Frank &amp; Laurie's</h2>
       <p class="dish-name">Tomato Salad with Green Crab &amp; Chili Crisp</p>
       <img class="portrait" src="images_cap/F&amp;L/IMG_2597.JPG" alt="Eric, the chef at Frank &amp; Laurie's, holding the tomato salad" style="object-position: 45% 35%;">
+      <!-- Shown beside the portrait once this panel has slid in (not in the narrow strip) -->
+      <p class="head-note">Frank &amp; Laurie’s ethos is simple: good ingredients, locally sourced. The upscale new-American diner opened in 2024 with a mission to highlight quality, seasonal ingredients and feed their community.</p>
     </div>
-    <div class="body"><div class="panel-map" data-map="fl_reverse.html" data-length="1027" data-title="Map of where the ingredients in Frank &amp; Laurie's dish come from"></div><p>The rest of panel 4 goes here.</p><div class="spacer"></div><p>More of panel 4…</p><div class="spacer"></div></div>
+    <div class="body"><div class="panel-map" data-map="fl_reverse.html" data-length="1024" data-title="Map of where the ingredients in Frank &amp; Laurie's dish come from"></div><p>The rest of panel 4 goes here.</p><div class="spacer"></div><p>More of panel 4…</p><div class="spacer"></div></div>
   </article>
 </div>
 
