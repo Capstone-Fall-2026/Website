@@ -185,6 +185,10 @@
     line-height: 1.1; margin: 0 0 1rem;
   }
   .head-text p { margin: 0 0 1em; }
+  .main .head-text .head-note {
+    display: block; margin: 0;
+    font: clamp(22px, 1.9vw, 28px)/1.45 var(--body-font), system-ui, sans-serif; color: var(--ink);
+  }
   .panel .head-text { display: none; }   /* never inside the scrolling panels */
 
   /* ---------- After the pin releases, all panels scroll here one after another ---------- */
@@ -306,18 +310,10 @@
       <img class="portrait" src="images_cap/juliana1.jpg" alt="Juliana" style="object-position: 55% 35%;">
       <!-- Shown to the right of the portrait once this panel has grown to full screen -->
       <div class="head-text">
-        <h3>Title goes here</h3>
-        <p>Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris.</p>
-        <p>Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur. Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia deserunt mollit anim.</p>
+        <p class="head-note">The food at Angelo’s is <em>cucina povera</em>, which means peasant food. “It’s from the earth,” Jamie said. The restaurant’s menu was largely influenced by the Great Depression, including its Meatballs &amp; Fries, which has been on the menu since the 1920s. Angelo himself realized that people needed more starch to fill them up, and “it’s been a staple ever since.”</p>
       </div>
     </div>
-    <div class="body">
-      <!-- Written narrative: large centred text that fills most of a screen, then the page scrolls on to Chanman -->
-      <div class="story">
-        <p>Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat.</p>
-        <p>Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur. Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia deserunt mollit anim id est laborum.</p>
-      </div>
-    </div>
+    <div class="body"></div>
   </article>
   <article data-tab="Chanman">
     <div class="head">
