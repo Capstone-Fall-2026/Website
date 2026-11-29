@@ -90,7 +90,6 @@
   .group-head { display: flex; align-items: baseline; gap: .4rem; font: 400 15px var(--subtitle-font), system-ui; }
   .group-head .dots { flex: 1; border-bottom: 1px dotted var(--rule); transform: translateY(-.25em); min-width: 1rem; }
   .group-head .place { color: var(--muted); font: 13px var(--body-font), system-ui; white-space: nowrap; }
-  .group-head .mark { color: var(--ink2); width: 1em; text-align: center; }
   .item {
     padding: .15rem .4rem .15rem 1.1rem; margin: 0 -.4rem; border-radius: 6px;
     --hl: 0; background: rgba(38, 38, 238, calc(var(--hl) * .08));
@@ -196,8 +195,6 @@
       stops.push(t);
     });
     s.state.hl = 0;   // highlighted
-    const last = s.chain[s.chain.length - 1];
-    s.mark = last.area ? '◌' : '○';
   });
   const beats = [
     { caption: 'At La Gran Parada, everything is “about cooking so that people eat as if they were in their own homes,” said Albania, the restaurant’s manager.', stops: [] },
@@ -215,7 +212,7 @@
   supplierOrder.forEach((s) => {
     s.el = div(rowsEl, 'group');
     s.el.innerHTML = `<div class="group-head"><span>${s.name}</span><span class="dots"></span>` +
-      `<span class="place">${s.place}</span><span class="mark">${s.mark}</span></div>`;
+      `<span class="place">${s.place}</span></div>`;
     s.items.forEach((r) => { r.el = div(s.el, 'item', r.name); r.state = { on: 0 }; });
     s.chain.slice(1).forEach((t) => {
       t.el = div(s.el, 'item chain', t.type === 'name' ? `↳ ${t.name}` : `↳ ${t.name}, ${t.place}`);

@@ -43,7 +43,7 @@
     --story-font: var(--body-font);
     --story-size: var(--body-size);
     /* Side tab labels */
-    --tab-font: var(--subtitle-font);
+    --tab-font: var(--body-font);
     --tab-size: .95rem;
     /* Dish labels ("French Fries") and their sub-labels ("Farm name · Town").
        These use the drawing's coordinate units, so they scale with the dish picture. */
@@ -97,6 +97,9 @@
     display: block; width: min(100%, 26rem); height: auto; margin: 2rem auto; border-radius: 8px;   /* less rounded than the portraits */
     filter: saturate(1.01) contrast(1.08) brightness(1.04);   /* same look as the portraits */
   }
+  /* Fades in when it scrolls into view, the same .3s fade as the photos on the maps (the script adds .in) */
+  .article .photo.fade { opacity: 0; transition: opacity .3s; }
+  .article .photo.fade.in { opacity: 1; }
   .article .photo.wide { width: min(100%, 26rem); }   /* same size as the others for now; make this bigger to set these apart */
   /* Story text: a justified column in the middle of the page, with wide margins either side */
   .story {
@@ -228,7 +231,7 @@
     width: 2.75rem; height: 5rem; padding: 0;
     border: 0; border-radius: 10px 0 0 10px;
     background: var(--accent); color: #fff;
-    font: 600 var(--tab-size)/1 var(--tab-font), system-ui;
+    font: 400 var(--tab-size)/1 var(--tab-font), system-ui;
     writing-mode: vertical-rl; cursor: pointer;
     box-shadow: -4px 0 16px rgba(0,0,0,.18);
     transform: translate(100%, -50%);                 /* hidden off the right edge */
@@ -370,9 +373,10 @@
       <!-- The written story, below the map -->
       <div class="article">
         <p>Since they opened, Frank &amp; Laurie’s has thrived in the Mount Hope neighborhood. It’s common for a line to form before they open, but plenty of regulars still roll the dice for a table every week. Eric hopes to maintain the feel of a local spot, where people can drop in for casual pancakes, or for a relatively “attainable special occasion” meal. Thus he balances two goals: keeping prices reasonable, and using the local and high quality organic ingredients central to his dishes. These goals don’t conflict as much as you might expect, though.</p>
+        <img class="photo" decoding="async" src="images_cap/web/line_fl.jpg" alt="A line of people waiting on the sidewalk outside Frank &amp; Laurie’s under its striped awning" loading="lazy">
         <p>Over the years, Eric has formed tight relationships with these farms which help both partners. His consistent orders help steady the farms’ bottom line, and in turn they offer him a good deal. Their direct relationship also means that when farms like Wishing Stone have extra strawberries, for example, that they couldn’t sell, Eric gets a steep discount and can turn them into jams or vinegar. A seasonally changing menu affords him a lot of flexibility too, in what he needs to buy and what he wants to cook with. Their team is nimble and can make dishes which respond to the farms’ changing stock and what excites them.</p>
         <img class="photo" decoding="async" src="images_cap/web/salad_action_fl.jpg" alt="A forkful of marinated tomato coated in green crab chili crisp, lifted from the bowl" loading="lazy">
-        <p>Eric has developed these connections for the unparalleled quality of their ingredients, but also because supporting local producers is a “core value” of theirs they wanted to “establish… pretty early on”. And this value goes deeper than what’s advertised on the menu. For example, the sourcing of the green crabs or the remarkable story behind them is not apparent for a customer — they get no extra credit for it. Nor do they flex just how much of the menu comes from around the area. Of course though, Eric doesn’t do it for the praise, even if he might deserve it.</p>
+        <p>Eric has developed these connections for the unparalleled quality of their ingredients, but also because supporting local producers is a “core value” of theirs they wanted to “establish… pretty early on”. And this value goes deeper than what’s advertised on the menu. For example, the sourcing of the green crabs or the remarkable story behind them is not apparent for a customer — they get no extra credit for it. Nor do they flex just how much of the menu comes from around the area. Of course, Eric doesn’t do it for the praise (even if we think he might deserve it).</p>
       </div>
       <div class="spacer"></div>
     </div>
@@ -436,6 +440,14 @@
     `<section class="panel" style="z-index:${i + 1}">${i ? `<div class="panel-head">${head(i)}</div>` : ''}${body(i)}</section>`
   ).join('');
   const panels = [...reading.querySelectorAll('.panel')];
+
+  // --- Photos in the written stories fade in as they come on screen (and stay once shown) ---
+  if (!reduceMotion && 'IntersectionObserver' in window) {
+    const seen = new IntersectionObserver((entries) => entries.forEach((e) => {
+      if (e.isIntersecting) { e.target.classList.add('in'); seen.unobserve(e.target); }
+    }), { threshold: 0.25 });
+    reading.querySelectorAll('.article .photo').forEach((img) => { img.classList.add('fade'); seen.observe(img); });
+  }
 
   // --- Restaurant maps inside the panels: each .panel-map is an empty stretch of its panel, as tall as the
   // map's story needs (data-length, in vh). The map itself is in a frame fixed to the screen, outside the
