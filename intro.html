@@ -87,8 +87,16 @@
   .lenis.lenis-stopped { overflow: hidden; }
 
   h2 { font-family: var(--heading-font), "Times New Roman", serif; font-size: var(--heading-size); line-height: 1.1; margin: 0 0 1rem; }
-  .content { max-width: 40rem; }
+  .content { max-width: calc(50vw - var(--pad)); }   /* the portrait goes to the middle of the page; the words beside it take the other half */
   .spacer { height: 60vh; }
+  /* A restaurant's written story, below its map: a readable column of text with photos between paragraphs */
+  .article { max-width: 54rem; margin: 0 auto; padding-top: 10vh; font-size: clamp(18px, 1.4vw, 21px); line-height: 1.65; }
+  .article p { margin: 0 0 1.2em; }
+  .article .photo {
+    display: block; width: min(100%, 26rem); height: auto; margin: 2rem auto; border-radius: 8px;   /* less rounded than the portraits */
+    filter: saturate(1.01) contrast(1.08) brightness(1.04);   /* same look as the portraits */
+  }
+  .article .photo.wide { width: min(100%, 34rem); }   /* a little bigger, but still inside the text column */
   /* Story text: a justified column in the middle of the page, with wide margins either side */
   .story {
     min-height: 100vh; width: min(60%, 44rem); margin: 0 auto; padding: 8vh 0;
@@ -173,11 +181,10 @@
   .panel-head .dish-name { display: block; }   /* the first panel's (.main) is shown by the intro once it has grown to full screen */
   .panel-head .dish-name ~ * .portrait, .panel-head .dish-name ~ .portrait { height: calc(82vh - 3.5rem); }   /* room for the dish's name above */
   /* Text beside the portrait: only in the first panel once it's full screen (the intro fades it in).
-     The portrait is at most 40rem wide (.content), so this starts just past it. */
+     The portrait goes to the middle of the page (.content), so this starts just past it. */
   .head-text {
     position: absolute; top: var(--pad); bottom: var(--pad);
-    left: calc(var(--pad) + 40rem + clamp(.75rem, 1.2vw, 1.25rem)); right: var(--pad-r);
-    max-width: 36rem; display: flex; flex-direction: column; justify-content: center;
+    left: calc(50vw + clamp(1.5rem, 3vw, 3rem)); right: var(--pad-r); display: flex; flex-direction: column; justify-content: center;
     visibility: hidden;
   }
   .head-text h3 {
@@ -195,11 +202,11 @@
   .reading { min-height: 100vh; background: var(--p1); }
   .panel { position: relative; background: var(--p1); padding: 0 var(--pad-r) 20vh var(--pad); }
   .panel-head { position: relative; height: 100vh; padding-top: var(--pad); }
-  /* Words beside a panel's portrait, once it has slid in; the portrait is at most 40rem wide (.content) */
+  /* Words beside a panel's portrait, once it has slid in; the portrait goes to the middle of the page (.content) */
   .head-note { display: none; }
   .panel-head .head-note {
     position: absolute; top: var(--pad); bottom: var(--pad); margin: 0;
-    left: calc(var(--pad) + 40rem + clamp(.75rem, 1.2vw, 1.25rem)); right: 3.5rem; max-width: none;   /* right up to the photo, and out to the side tabs */
+    left: calc(50vw + clamp(1.5rem, 3vw, 3rem)); right: 3.5rem; max-width: none;   /* right up to the photo, and out to the side tabs */
     display: flex; flex-direction: column; justify-content: center;
     font: clamp(22px, 1.9vw, 28px)/1.45 var(--body-font), system-ui, sans-serif; color: var(--ink);   /* the light (not bold) font */
   }
@@ -209,6 +216,7 @@
     position: fixed; inset: 0; z-index: 20; padding-bottom: 0; visibility: hidden;
     border-left: 1px solid rgba(76, 71, 58, 0.14);
     box-shadow: -12px 0 32px rgba(0,0,0,.18);
+    will-change: transform;   /* its own layer, so sliding it doesn't repaint the photo and shadow every frame */
   }
 
   /* ---------- Side tabs: one per panel, click to scroll to that panel ---------- */
@@ -307,7 +315,7 @@
     <div class="head">
       <h2>Angelo's</h2>
       <p class="dish-name">Meatballs &amp; French Fries</p>
-      <img class="portrait" src="images_cap/juliana1.jpg" alt="Juliana" style="object-position: 55% 35%;">
+      <img class="portrait" decoding="async" src="images_cap/web/juliana1.jpg" alt="Juliana" style="object-position: 55% 35%;">
       <!-- Shown to the right of the portrait once this panel has grown to full screen -->
       <div class="head-text">
         <p class="head-note">The food at Angelo’s is <em>cucina povera</em>, which means peasant food. “It’s from the earth,” Jamie said. The restaurant’s menu was largely influenced by the Great Depression, including its Meatballs &amp; Fries, which has been on the menu since the 1920s. Angelo himself realized that people needed more starch to fill them up, and “it’s been a staple ever since.”</p>
@@ -319,18 +327,33 @@
     <div class="head">
       <h2><span class="short-name">Chanman</span><span class="full-name">Chanman Asian Kitchen</span></h2>
       <p class="dish-name">Beef Delicate Soup</p>
-      <img class="portrait" src="images_cap/chanman_smile.jpeg" alt="The owner of Chanman holding a bowl of soup" style="object-position: 45% 50%;">
+      <img class="portrait" decoding="async" src="images_cap/web/chanman_smile.jpg" alt="The owner of Chanman holding a bowl of soup" style="object-position: 45% 50%;">
       <!-- Shown beside the portrait once this panel has slid in (not in the narrow strip) -->
       <p class="head-note">For Teech, owner and chef of Chanman Asian Kitchen, using “real ingredients” is what makes his dishes shine. The Cambodian-fusion restaurant opened in 1986, just a few years after Teech immigrated to Rhode Island.</p>
     </div>
     <!-- .panel-map: the restaurant's map, which plays as you scroll through it (the script adds the frame) -->
-    <div class="body"><div class="panel-map" data-map="chanman_proto.html" data-length="436" data-title="Map of where each ingredient in Chanman's Beef Delicate Soup comes from"></div><p>The rest of panel 2 goes here.</p><div class="spacer"></div><p>More of panel 2…</p><div class="spacer"></div></div>
+    <div class="body"><div class="panel-map" data-map="chanman_proto.html" data-length="436" data-title="Map of where each ingredient in Chanman's Beef Delicate Soup comes from"></div>
+      <!-- The written story, below the map -->
+      <div class="article">
+        <p>The only item not handmade on Chanman’s menu is the fried bread he serves alongside the curries. It’s just slightly too time consuming. “Once my wife joins me here I’ll make it in-house,” he explains. Teech has been in the U.S. since 1984, when he immigrated from Cambodia. He lived briefly in California, whose sunshine appeals to him, especially today, while a torrential downpour falls outside. He settled in Providence though, for its cost of living and the Cambodian community that grew in Rhode Island in the late 70s and early 80s as refugees fled their country. Most concentrated in South Providence, where Teech opened Chanman. It wasn’t too difficult to open a restaurant here, with Asian supermarkets already open and supplying the ingredients he’d need.</p>
+        <p>Chanman is in many ways his ode to Cambodian culture. Paintings of Cambodian temples cover the walls, and he’s eager to describe them. His love for his country emerges in the dishes on his menu. Though some he’s added to accommodate American taste (including Thai iced tea and spring rolls), he serves traditional items that reflect the meals he ate growing up. Accuracy is important. When learning how to make the dishes as an adult— he didn’t grow up cooking—he made them again and again “until they tasted right”.</p>
+        <img class="photo wide" decoding="async" src="images_cap/web/chanman_tables.jpg" alt="A table at Chanman beneath a painting of the Cambodian countryside, flanked by carved wooden heads" loading="lazy">
+        <p>When we order his favorite dish, beef delicate soup, he smiles and whispers something to his colleague. Soon, two trays emerge from the kitchen, crammed with three of his other favorites. A silky confit-style braised pork dish. A rich and spiced ground chicken dip, served with a variety of crudités: star-cut cucumber and half-moons of sliced green eggplant. An herby and pungent chicken stir-fry laced with whole chilies. It’s hard to focus on the dish we came for. After the first bite though, the beef soup commands our attention. Warm, salty, and filled with vegetables on the verge of delectable collapse, it coats the sticky white rice for a sumptuous bite.</p>
+        <img class="photo wide" decoding="async" src="images_cap/web/chanmanfood.jpg" alt="The spread from above: braised pork with an egg, a ground chicken dip with cucumber and cabbage, a chicken stir-fry on lettuce, and the beef soup" loading="lazy">
+        <img class="photo" decoding="async" src="images_cap/web/chanman_dish.jpg" alt="A bowl of beef delicate soup with celery, eggplant and a red chili, beside a bowl of white rice" loading="lazy">
+        <p>On a wide, pan-Asian menu, these classic Cambodian items are not his most popular. But, this blended menu appeals to his wide range of regulars. It’s a small shop, where it’s easy to talk to the folks at the table next to you or the workers behind the counter; the day we go, conversation flows across groups as people mingle while waiting for their change.</p>
+        <img class="photo" decoding="async" src="images_cap/web/chanman_dishes.jpg" alt="Trays of braised pork, ground chicken and chilies in the steam table behind Chanman’s counter" loading="lazy">
+        <p>Though Teech prioritizes cooking everything from-scratch, it’s less important for him where the ingredients come from. As long as they are cheap enough and match the quality and authenticity he’s looking for, he’s happy. Sunny Market across the street ticks those boxes for him. It’s a one-stop shop for most of the non-meat items he needs, and the flexibility afforded by its proximity is priceless.</p>
+        <img class="photo wide" decoding="async" src="images_cap/web/sunnymarket.jpg" alt="Boxes of fruit, vegetables and herbs with handwritten prices inside Sunny Market" loading="lazy">
+      </div>
+      <div class="spacer"></div>
+    </div>
   </article>
   <article data-tab="La Gran Parada">
     <div class="head">
       <h2>La Gran Parada</h2>
       <p class="dish-name">Arroz con Guandules</p>
-      <img class="portrait" src="images_cap/lagran_chef.jpeg" alt="The owners of La Gran Parada, one holding a plate of food" style="object-position: 55% 65%;">
+      <img class="portrait" decoding="async" src="images_cap/web/lagran_chef.jpg" alt="The owners of La Gran Parada, one holding a plate of food" style="object-position: 55% 65%;">
     </div>
     <div class="body"><div class="panel-map" data-map="lagranparada_prototype.html" data-length="868" data-title="Map of where the ingredients at La Gran Parada come from"></div><p>The rest of panel 3 goes here.</p><div class="spacer"></div><p>More of panel 3…</p><div class="spacer"></div></div>
   </article>
@@ -338,7 +361,7 @@
     <div class="head">
       <h2>Frank &amp; Laurie's</h2>
       <p class="dish-name">Tomato Salad with Green Crab &amp; Chili Crisp</p>
-      <img class="portrait" src="images_cap/F&amp;L/IMG_2597.JPG" alt="Eric, the chef at Frank &amp; Laurie's, holding the tomato salad" style="object-position: 45% 35%;">
+      <img class="portrait" decoding="async" src="images_cap/web/IMG_2597.jpg" alt="Eric, the chef at Frank &amp; Laurie's, holding the tomato salad" style="object-position: 45% 35%;">
       <!-- Shown beside the portrait once this panel has slid in (not in the narrow strip) -->
       <p class="head-note">Frank &amp; Laurie’s ethos is simple: good ingredients, locally sourced. The upscale new-American diner opened in 2024 with a mission to highlight quality, seasonal ingredients and feed their community.</p>
     </div>
@@ -409,28 +432,33 @@
   // panels (the panels get moved and pinned as they wipe in, which would reload or hide a frame inside them).
   // The frame rides along with its stretch: it scrolls in with it, holds still at the top of the screen while
   // the story plays, and scrolls away with it at the end. ---
-  reading.querySelectorAll('.panel-map').forEach((box) => {
+  const panelMaps = [...reading.querySelectorAll('.panel-map')].map((box) => {
     if (box.dataset.length) box.style.height = `${box.dataset.length}vh`;
     const frame = document.body.appendChild(Object.assign(document.createElement('iframe'), {
       className: 'map-frame', src: box.dataset.map, title: box.dataset.title || '', tabIndex: -1 }));
-    const panel = box.closest('.panel');
-    let progress = 0;
-    const send = () => frame.contentWindow && frame.contentWindow.postMessage({ mapProgress: progress }, '*');
+    const m = { box, frame, panel: box.closest('.panel'), progress: 0, shown: false, y: null };
+    m.send = () => frame.contentWindow && frame.contentWindow.postMessage({ mapProgress: m.progress }, '*');
     addEventListener('message', (e) => {
-      if (e.source === frame.contentWindow && e.data && e.data.mapReady) send();   // loaded: catch it up
+      if (e.source === frame.contentWindow && e.data && e.data.mapReady) m.send();   // loaded: catch it up
     });
-    const follow = () => {
-      const r = box.getBoundingClientRect(), H = innerHeight;
-      const shown = r.top < H && r.bottom > 0 && panel.style.visibility !== 'hidden';
-      frame.style.visibility = shown ? 'visible' : 'hidden';
+    return m;
+  });
+  // Once a frame (after Lenis has scrolled, since it was added to the ticker first), so it keeps up while the
+  // page's pins and wipes move things. All the measuring happens first, then all the moving: measuring
+  // straight after a move makes the browser lay out the whole page again, which stutters.
+  gsap.ticker.add(() => {
+    const H = innerHeight;
+    const rects = panelMaps.map((m) => m.box.getBoundingClientRect());
+    panelMaps.forEach((m, k) => {
+      const r = rects[k];
+      const shown = r.top < H && r.bottom > 0 && m.panel.style.visibility !== 'hidden';
+      if (shown !== m.shown) { m.shown = shown; m.frame.style.visibility = shown ? 'visible' : 'hidden'; }
       if (!shown) return;
-      const y = r.top > 0 ? r.top : Math.min(0, r.bottom - H);   // coming in, holding, or leaving
-      frame.style.transform = `translateY(${y}px)`;
+      const y = Math.round(r.top > 0 ? r.top : Math.min(0, r.bottom - H));   // coming in, holding, or leaving
+      if (y !== m.y) { m.y = y; m.frame.style.transform = `translateY(${y}px)`; }
       const p = gsap.utils.clamp(0, 1, -r.top / (r.height - H));
-      if (p !== progress) { progress = p; send(); }
-    };
-    lenis.on('scroll', follow);
-    gsap.ticker.add(follow);   // also each frame, so it keeps up while the page's pins and wipes move things
+      if (p !== m.progress) { m.progress = p; m.send(); }
+    });
   });
 
   function setCurrent(i) {
@@ -559,7 +587,7 @@
       xPercent: 0, ease: reduceMotion ? 'steps(1)' : 'none',
       scrollTrigger: {
         trigger: panels[j], start: 'bottom bottom', end: '+=100%',
-        pin: true, pinSpacing: false, scrub: true,
+        pin: true, pinSpacing: false, scrub: true, anticipatePin: 1,   // pin a touch early so a fast scroll doesn't jump
         onToggle: (self) => {
           wipe.style.visibility = self.isActive ? 'visible' : 'hidden';
           panel.style.visibility = self.isActive ? 'hidden' : 'visible';
