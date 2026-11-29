@@ -17,7 +17,7 @@
     --rule: rgba(20, 25, 28, .18);
     --pad: clamp(24px, 5vw, 72px);
 
-    --body-font: "LightSans";
+    --body-font: "HelveticaLight", "Helvetica Neue", Helvetica, Arial;   /* was "LightSans" (Limkin) */
     --title-font: "TitleFlare";
     --subtitle-font: "TitleSans";
     --body-size: 18px;
@@ -27,6 +27,7 @@
   @font-face { font-family: "TitleFlare"; src: url("font_cap/titleflare.otf") format("opentype"); font-display: swap; }
   @font-face { font-family: "TitleSans"; src: url("font_cap/titlesans.otf") format("opentype"); font-display: swap; }
   @font-face { font-family: "LightSans"; src: url("font_cap/TMT-Limkin-LightSans.otf") format("opentype"); font-display: swap; }
+  @font-face { font-family: "HelveticaLight"; src: local("HelveticaNeue-Light"), local("Helvetica Neue Light"); font-display: swap; }   /* Helvetica Neue Light, from the computer itself */
 
   * { box-sizing: border-box; }
   html { background: var(--p1); }
@@ -64,8 +65,8 @@
     font: var(--heading-size)/1.1 var(--title-font), "Times New Roman", serif;
   }
   .caption {
-    position: absolute; top: var(--pad); left: var(--pad); width: min(26rem, 40vw);
-    margin: 0; color: var(--ink); font-size: 19px; visibility: hidden;
+    position: absolute; top: var(--pad); left: var(--pad); width: min(32rem, 40vw);
+    margin: 0; color: var(--ink); font-size: clamp(22px, 1.9vw, 28px); visibility: hidden;   /* same size as the words beside each portrait */
   }
 
   /* The plate list, like an order slip */

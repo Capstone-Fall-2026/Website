@@ -43,6 +43,7 @@
   const ink = '#14191c';
   const outline = { coast: { opacity: 0.4 }, borders: { opacity: 0.22 } };   // map lines, faint
   const lineWidth = 2, dotRadius = 3.5;
+  const lineOpacity = outline.coast.opacity;   // the supplier lines are the same colour as the coastline behind them
 
   window.OpeningMap = function (svgElement) {
     const svg = d3.select(svgElement);
@@ -90,7 +91,8 @@
           x0 = x1 + dx / l * r; y0 = y1 + dy / l * r;
         }
         const path = svg.append('path').attr('d', `M${x0},${y0} L${x1},${y1}`)   // a straight line
-          .attr('fill', 'none').attr('stroke', ink).attr('stroke-width', lineWidth).attr('stroke-linecap', 'round');
+          .attr('fill', 'none').attr('stroke', ink).attr('stroke-opacity', lineOpacity)
+          .attr('stroke-width', lineWidth).attr('stroke-linecap', 'round');
         const total = path.node().getTotalLength();
         path.attr('stroke-dasharray', `${total} ${total}`);
         return { path, len: total, from: away ? null : dot(x0, y0), to: dot(x1, y1) };
