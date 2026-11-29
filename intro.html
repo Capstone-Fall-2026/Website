@@ -14,7 +14,7 @@
     --accent: #1f5f8b;
     --pad: clamp(24px, 5vw, 72px);
     --pad-r: calc(var(--pad) + 48px);   /* keeps text clear of the side tabs */
-    --photo-radius: 24px;   /* rounded photo corners; matches the dish photo (rx: 28 in its drawing ≈ 24px on screen) */
+    --photo-radius: 8px;   /* rounded photo corners: the same on every photo (portraits, dish photo, photos in the written stories) */
 
     /* ---------- Type ----------
        Font families loaded below: "TitleFlare", "TitleSans", "LightSans", "LightFlare", "ExtraLightFlare".
@@ -94,7 +94,7 @@
   .article { max-width: 54rem; margin: 0 auto; padding-top: 10vh; font-size: clamp(18px, 1.4vw, 21px); line-height: 1.65; }
   .article p { margin: 0 0 1.2em; }
   .article .photo {
-    display: block; width: min(100%, 26rem); height: auto; margin: 2rem auto; border-radius: 8px;   /* less rounded than the portraits */
+    display: block; width: min(100%, 26rem); height: auto; margin: 2rem auto; border-radius: var(--photo-radius);
     filter: saturate(1.01) contrast(1.08) brightness(1.04);   /* same look as the portraits */
   }
   /* Fades in when it scrolls into view, the same .3s fade as the photos on the maps (the script adds .in) */
@@ -194,7 +194,7 @@
      The portrait goes to the middle of the page (.content), so this starts just past it. */
   .head-text {
     position: absolute; top: var(--pad); bottom: var(--pad);
-    left: calc(50vw + clamp(1.5rem, 3vw, 3rem)); right: var(--pad-r); display: flex; flex-direction: column; justify-content: center;
+    left: calc(50vw + clamp(1.5rem, 3vw, 3rem)); right: var(--pad-r); display: flex; flex-direction: column; justify-content: flex-start;   /* top lined up with the photo's (the script sets top) */
     visibility: hidden;
   }
   .head-text h3 {
@@ -217,7 +217,7 @@
   .panel-head .head-note {
     position: absolute; top: var(--pad); bottom: var(--pad); margin: 0;
     left: calc(50vw + clamp(1.5rem, 3vw, 3rem)); right: 3.5rem; max-width: none;   /* right up to the photo, and out to the side tabs */
-    display: flex; flex-direction: column; justify-content: center;
+    display: flex; flex-direction: column; justify-content: flex-start;   /* top lined up with the photo's (the script sets top) */
     font: clamp(22px, 1.9vw, 28px)/1.45 var(--body-font), system-ui, sans-serif; color: var(--ink);   /* the light (not bold) font */
   }
 
@@ -446,6 +446,18 @@
     `<section class="panel" style="z-index:${i + 1}">${i ? `<div class="panel-head">${head(i)}</div>` : ''}${body(i)}</section>`
   ).join('');
   const panels = [...reading.querySelectorAll('.panel')];
+
+  // --- The intro text beside each portrait starts level with the top of the photo. Where the photo starts
+  // depends on how many lines the names above it take, so it's measured (offsets ignore the slide-in
+  // transforms), and again whenever the head changes size (the first panel's dish name appearing, a resize). ---
+  const topWithin = (el, box) => { let y = 0; while (el && el !== box) { y += el.offsetTop; el = el.offsetParent; } return y; };
+  const alignNotes = () => [main, ...reading.querySelectorAll('.panel-head')].forEach((h) => {
+    const img = h.querySelector('.portrait'), note = h.querySelector(h === main ? '.head-text' : '.head-note');
+    if (img && note && note.offsetParent) note.style.top = topWithin(img, note.offsetParent) + 'px';
+  });
+  const notesWatch = new ResizeObserver(alignNotes);
+  [main, ...reading.querySelectorAll('.panel-head')].forEach((h) => h.querySelectorAll('.content, .portrait').forEach((el) => notesWatch.observe(el)));
+  document.fonts.ready.then(alignNotes);
 
   // --- Photos in the written stories fade in as they come on screen (and stay once shown) ---
   if (!reduceMotion && 'IntersectionObserver' in window) {
