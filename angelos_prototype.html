@@ -46,6 +46,8 @@
   .restaurant circle { fill: var(--ink); }
   .restaurant .name { fill: var(--ink2); }   /* the restaurant's name in blue */
   .supplier circle { fill: var(--p1); stroke: var(--c); stroke-width: 2.5; }
+  .supplier circle.dot-mark { fill: var(--c); stroke: none; }
+  .distribution-dot { fill: var(--ink); pointer-events: none; }
   .supplier rect { fill: var(--c); }
   .supplier ellipse { fill: var(--c); fill-opacity: .07; stroke: var(--c); stroke-opacity: .5; stroke-width: 1.5; stroke-dasharray: 1 6; stroke-linecap: round; }
   .arrow.uncertain .line { stroke-dasharray: 1 8; }
@@ -90,6 +92,7 @@
   .group-head { display: flex; align-items: baseline; gap: .4rem; font: 400 15px var(--subtitle-font), system-ui; }
   .group-head .dots { flex: 1; border-bottom: 1px dotted var(--rule); transform: translateY(-.25em); min-width: 1rem; }
   .group-head .place { color: var(--muted); font: 13px var(--body-font), system-ui; white-space: nowrap; }
+  #rows { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding-bottom: .5rem; }
   .item {
     padding: .15rem .4rem .15rem 1.1rem; margin: 0 -.4rem; border-radius: 6px;
     --hl: 0; background: rgba(38, 38, 238, calc(var(--hl) * .08));
@@ -103,7 +106,7 @@
 
   /* Narrow screens: the plate list moves to the bottom */
   @media (max-width: 760px) {
-    .receipt { top: auto; left: auto; right: var(--pad); width: auto; height: 46vh; justify-content: flex-start; font-size: 13px; }
+    .receipt { top: auto; right: var(--pad); bottom: var(--pad); width: auto; height: 46vh; justify-content: flex-start; font-size: 13px; }
     .caption { display: block; width: min(30rem, calc(100vw - 2 * var(--pad))); font-size: 15px; }
   }
   .loading { position: absolute; inset: 0; display: grid; place-items: center; color: var(--muted); }
@@ -113,7 +116,7 @@
 
 <div class="scroller">
   <div class="stage">
-    <svg id="map" aria-label="Map of where each ingredient in Angelo's meatballs and French fries comes from"></svg>
+    <svg id="map" aria-label="Map of ingredient suppliers and distributor locations"></svg>
     <img class="photo" id="stanislaus-photo" src="images_cap/stanislaus_tomato.jpg" alt="Three men from Stanislaus Food Products with a crate of tomatoes in a tomato field">
     <p class="caption" id="intro">For Jamie, the fourth generation of her family to own Angelo’s, “continuing the legacy is about trying to keep feeding people with local ingredients at an affordable cost.”</p>
     <div class="receipt" id="receipt">
@@ -127,6 +130,8 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/topojson-client@3/dist/topojson-client.min.js"></script>
 <script src="data/ne_hires.js"></script>   <!-- detailed outlines around Rhode Island -->
+<script src="data/distributor_locations.js"></script>
+<script src="data/restaurant_depot_locations.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
 <script>
@@ -151,7 +156,7 @@
       items: ['Breadcrumbs', 'Egg', 'Black pepper', 'Fresh garlic', 'Onions', 'Dried oregano'] },
     { name: 'Del Toro',         place: 'Providence, RI',   at: [-71.4331, 41.8279], side: 'right', list: 'beside',   // 393 Harris Ave
       items: ['Parsley', 'Basil', 'Potatoes'] },
-    { name: 'Quality Food Co',  place: 'Warwick, RI',      at: [-71.4162, 41.7001], side: 'right',
+    { name: 'Quality Food Co',  place: 'Warwick, RI',      at: [-71.4162, 41.7001], side: 'right', labelSide: 'left',
       items: ['Oil'] },
     { name: 'Sysco',            place: 'Plympton, MA',     at: [-70.8145, 41.9534], side: 'right',
       items: ['Salt', 'Granulated garlic'] },
@@ -163,7 +168,7 @@
       ] },
     { name: 'Stanislaus Tomatoes', place: 'Modesto, CA',   at: [-120.9800, 37.6200], side: 'right', farm: true,   // 624 Service Rd
       items: ['Tomatoes'] },
-    { name: "Graziano's",       place: 'Providence, RI',   at: [-71.4180, 41.8445], side: 'right',               // 787 Charles St
+    { name: "Graziano's",       place: '787 Charles St, Providence, RI 02904', at: [-71.4211970, 41.8577090], side: 'right', labelSide: 'left', dot: true,
       items: ['Parmesan'] },
   ];
   const supplierOrder = [
@@ -202,8 +207,9 @@
       if (t.area) { /* centred under its area */ }
       else if (t.to === restaurant) t.side = miles(t.at, t.to.at) > 2 && ddx / dlen > 0.5 ? 'left' : 'right';
       else if (Math.abs(ddx) > 0.3 * dlen) t.side = ddx > 0 ? 'left' : 'right';
+      if (t.labelSide) t.side = t.labelSide;
       t.local = !t.area && miles(t.at, restaurant.at) < 100;   // nearby: shown in the close-up, labels hide from far out
-      t.shape = t.area ? 'area' : t.farm || i < s.chain.length - 1 ? 'ring' : 'square';
+      t.shape = t.area ? 'area' : t.dot ? 'dot' : t.farm || i < s.chain.length - 1 ? 'ring' : 'square';
       t.state = { a: 0, p: 0, cur: 0 };   // appear, arrow drawn, is the newest stop (shows its name)
       stops.push(t);
     });
@@ -216,15 +222,18 @@
   const delToro = supplierList[2], qualityFood = supplierList[3], sysco = supplierList[4], graziano = supplierList[7];
   const beats = [
     { caption: 'For Jamie, the fourth generation of her family to own Angelo’s, “continuing the legacy is about trying to keep feeding people with local ingredients at an affordable cost.”', stops: [] },
-    { caption: 'The tomatoes come directly from Stanislaus Tomatoes, a family-owned farm in California. Angelo’s has been sourcing from this farm since TK and operates on a personal basis with TK.', stops: [stanislaus.chain[0]], photo: 'stanislaus-photo' },
+    { caption: 'The tomatoes come directly from Stanislaus Tomatoes, a family-owned farm in California. Angelo’s has been sourcing from this farm for decades.', stops: [stanislaus.chain[0]], photo: 'stanislaus-photo' },
     { caption: 'The wheat used to make the flour in Angelo’s bread comes from ADM/Maron Services Flour, grown “somewhere in the Midwest.”', stops: [duva.chain[2]] },
     { caption: 'This flour is used to make an Italian Par Bake loaf in Fantini Bakery, a New England-based bakery founded in 1902 which makes the bread dough in house.', stops: [duva.chain[1]] },
-    { caption: 'Fantini delivers the bread dough to Duva and Duva ships to Angelo’s. TK about Duva.', stops: [duva.chain[0]] },
-    { caption: 'The hamburger, parsley, basil, potatoes, and oil for the dish come from local New England distributors.', stops: [qualityBeef.chain[0], delToro.chain[0], qualityFood.chain[0]] },
-    { caption: 'Jamie has the personal contact information for each of these suppliers, a product of having sourced from them for generations.', stops: [qualityBeef.chain[0], delToro.chain[0], qualityFood.chain[0]] },
-    { caption: 'The Parmesan is purchased from Graziano’s in Providence.', stops: [graziano.chain[0]] },
+    { caption: 'Fantini delivers the bread dough to Duva and Duva ships to Angelo’s.', stops: [duva.chain[0]] },
+    { caption: 'The hamburger, parsley, basil, potatoes, and oil for the dish come from local New England distributors. The Parmesan is purchased from Graziano’s in Providence.', stops: [qualityBeef.chain[0], delToro.chain[0], qualityFood.chain[0], graziano.chain[0]] },
+    { caption: 'Jamie has the personal contact information for each of these suppliers, a product of having sourced from them for generations.', stops: [qualityBeef.chain[0], delToro.chain[0], qualityFood.chain[0], graziano.chain[0]] },
     { caption: 'The remainder of the ingredients, including breadcrumbs, eggs, onions, and some spices come from national wholesalers Sysco and Restaurant Depot.', stops: [sysco.chain[0], restaurantDepot.chain[0]] },
-    { caption: 'Explanation of Sysco/Depot: TK.', stops: [] },
+    { caption: "Sysco, founded in 1969, is the world's largest food distributor, controlling roughly 15% of the US foodservice market.", stops: [], showDistributorLocations: true },
+    { caption: 'Restaurant Depot, founded in 1996 has 169 locations nationwide.', stops: [], showRestaurantDepotLocations: true },
+    { caption: 'Because of their size, these distributors enable restaurants to access reliable ingredients, but independent distributors struggle to compete.', stops: [] },
+    { caption: 'In March 2026, Sysco announced plans to acquire Restaurant Depot… and control even more of the nation’s distribution.', stops: [] },
+    { caption: 'As Sysco and Restaurant Depot transform the restaurant industry, ingredient sourcing becomes increasingly challenging to trace.', stops: [] },
   ];
   // ============ THE PLATE LIST ============
   const rowsEl = document.getElementById('rows');
@@ -293,6 +302,30 @@
       return { g: l, x, anchor, name };
     };
 
+    if (!Array.isArray(window.DISTRIBUTOR_LOCATIONS)) throw new Error('Distributor locations failed to load');
+    const distributorDotState = { a: 0 };
+    if (!Array.isArray(window.RESTAURANT_DEPOT_LOCATION_ADDRESSES)) throw new Error('Restaurant Depot locations failed to load');
+    const restaurantDepotAddressSet = new Set(window.RESTAURANT_DEPOT_LOCATION_ADDRESSES);
+    if (restaurantDepotAddressSet.size !== window.RESTAURANT_DEPOT_LOCATION_ADDRESSES.length) {
+      throw new Error('Restaurant Depot locations contain duplicate addresses');
+    }
+    const restaurantDepotLocations = window.DISTRIBUTOR_LOCATIONS.filter(({ address }) => restaurantDepotAddressSet.has(address));
+    if (restaurantDepotLocations.length !== restaurantDepotAddressSet.size) {
+      const availableAddresses = new Set(window.DISTRIBUTOR_LOCATIONS.map(({ address }) => address));
+      const missingAddresses = [...restaurantDepotAddressSet].filter((address) => !availableAddresses.has(address));
+      throw new Error(`Could not find coordinates for Restaurant Depot addresses: ${missingAddresses.join('; ')}`);
+    }
+    const restaurantDepotDotState = { a: 0 };
+    const createLocationDots = (locations, radius, className) => locations.map(({ address, at }) => {
+      const xy = proj(at);
+      if (!xy) throw new Error(`Could not project distributor address: ${address}`);
+      const el = svg.append('circle').attr('class', `distribution-dot ${className}`).attr('r', radius)
+        .attr('aria-hidden', 'true').style('opacity', 0);
+      return { xy, el };
+    });
+    const distributorDots = createLocationDots(window.DISTRIBUTOR_LOCATIONS, 2.4, 'sysco-dot');
+    const restaurantDepotDots = createLocationDots(restaurantDepotLocations, 3.1, 'restaurant-depot-dot');
+
     stops.forEach((t) => {   // arrows first, so every stop sits on top of them
       t.arrow = svg.append('g').attr('class', 'arrow' + (t.area ? ' uncertain' : ''));
       t.line = t.arrow.append('path').attr('class', 'line');
@@ -310,6 +343,7 @@
     stops.forEach((t) => {
       t.g = svg.append('g').attr('class', 'supplier');
       if (t.shape === 'area') t.mark = t.g.append('ellipse');
+      else if (t.shape === 'dot') t.mark = t.g.append('circle').attr('class', 'dot-mark').attr('r', 5);
       // No dot or square at a single place: the arrow's tip and the name mark the spot (an empty group stands in)
       else t.mark = t.g.append('g');
       t.label = label(t.g, t);
@@ -345,7 +379,7 @@
       return [[cx - hw, cy - hh], [cx + hw, cy + hh]];
     };
     const country = [[0, 0], [975, 610]];
-    // Keep the New England close-up from Fantini through the Sysco/Depot beat.
+    // Keep the New England close-up through the local supplier beats.
     const newEngland = around([restaurant, ...stops.filter((u) => u.local)].map((u) => u.xy));
     const frames = beats.map((_, i) => i >= 3 && i < 7 ? newEngland : country);
     const closeFrames = [newEngland];   // the ingredient lists show in this view and fade on the way out
@@ -356,8 +390,8 @@
       const r = receipt.getBoundingClientRect(), side = innerWidth > 760;
       const wide = x1 - x0 > 500;   // the whole country needs less room for labels than the close-up
       // T leaves room above for the captions (as tall as the longest one), as on the Frank & Laurie's map
-      const capB = side ? Math.max(0, ...[...document.querySelectorAll('.caption')].map((el) => el.getBoundingClientRect().bottom)) : 0;
-      const L = wide ? 60 : 170, T = side ? Math.max(130, capB + 50) : 130, R = side ? r.left - (wide ? 40 : 170) : W - 40, B = side ? H - (wide ? 150 : 200) : r.top - 30;
+      const capB = Math.max(0, ...[...document.querySelectorAll('.caption')].map((el) => el.getBoundingClientRect().bottom));
+      const L = wide ? 60 : 170, T = Math.max(130, capB + 50), R = side ? r.left - (wide ? 40 : 170) : W - 40, B = side ? H - (wide ? 150 : 200) : r.top - 30;
       const k = Math.min((R - L) / (x1 - x0), (B - T) / (y1 - y0));
       return [(x0 + x1) / 2 - ((L + R) / 2 - W / 2) / k, (y0 + y1) / 2 - ((T + B) / 2 - H / 2) / k, W / k];
     };
@@ -391,6 +425,14 @@
       const screen = ([x, y]) => [x * k + tx, y * k + ty];
       placePhotos(screen);
       paintMap(k, tx, ty);
+      distributorDots.forEach(({ xy, el }) => {
+        const [x, y] = screen(xy);
+        el.attr('cx', x).attr('cy', y).style('opacity', distributorDotState.a);
+      });
+      restaurantDepotDots.forEach(({ xy, el }) => {
+        const [x, y] = screen(xy);
+        el.attr('cx', x).attr('cy', y).style('opacity', restaurantDepotDotState.a);
+      });
       // From far out the local stops sit on top of each other, so their labels fade away
       const localLabels = gsap.utils.clamp(0, 1, (300 - w) / 150);
       // The ingredient names under each supplier only show in the close-up; the plate list keeps them
@@ -468,6 +510,8 @@
       fadeIn(nextCaption, at + 0.3);
       caption = nextCaption;
       tl.to(cam, { at: i, duration: 0.7, ease: 'power1.inOut' }, at);
+      if (beat.showDistributorLocations) tl.to(distributorDotState, { a: 1, duration: 0.4 }, at);
+      if (beat.showRestaurantDepotLocations) tl.to(restaurantDepotDotState, { a: 1, duration: 0.4 }, at);
 
       activeStops.forEach((t) => tl.to(t.state, { cur: 0, duration: 0.2 }, at));
       const nextOwners = [...new Set(beat.stops.map((t) => t.owner))];
@@ -496,6 +540,9 @@
         tl.to(t.state, { p: 1, duration: 0.8 }, at + 0.2);
         activeStops.push(t);
       });
+      if (beat.stops.some((t) => t.owner === restaurantDepot)) {
+        tl.to(rowsEl, { scrollTop: () => rowsEl.scrollHeight, duration: 0.4, ease: 'power1.inOut' }, at);
+      }
       // A photo for this step fades in once its arrow has arrived, and the last step's photo fades out
       if (shownPhoto) tl.to(shownPhoto, { autoAlpha: 0, duration: 0.3 }, at);
       shownPhoto = null;
