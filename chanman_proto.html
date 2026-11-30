@@ -67,14 +67,22 @@
     font: var(--heading-size)/1.1 var(--title-font), "Times New Roman", serif;
   }
   .caption {
-    position: absolute; top: var(--pad); left: var(--pad); width: min(32rem, 40vw);
+    position: absolute; top: var(--pad); left: var(--pad); width: calc(50vw - var(--pad));   /* out to the middle of the page */
     margin: 0; color: var(--ink); font-size: clamp(22px, 1.9vw, 28px); visibility: hidden;   /* same size as the words beside each portrait */
   }
+  .caption-more { display: block; margin-top: .6em; }   /* a second paragraph under a caption (Sunny Market's) */
+  /* A supplier's name in a caption: the same as the words around it, then blue once it's on the map */
+  .caption-name { color: var(--ink); }
 
   /* The plate list, like an order slip */
   .receipt {
-    position: absolute; top: var(--pad); right: var(--pad); bottom: var(--pad); width: min(21rem, 32vw);
+    position: absolute; top: var(--pad); right: var(--pad); width: min(21rem, 32vw);
+    max-height: calc(100vh - 2 * var(--pad)); overflow: hidden;   /* only as tall as the list, so the panel fits it */
     display: flex; flex-direction: column; justify-content: flex-start; font-size: 15px; line-height: 1.3;
+    /* A panel of page colour behind the list, its edges fading softly into the map, so nothing on the map shows
+       through it (the padding is cancelled out by the margin, so the list stays where it was) */
+    padding: 16px 20px; margin: -16px -20px; background: var(--p1); border-radius: 12px;
+    box-shadow: 0 0 28px 20px var(--p1);
   }
   .receipt h2 { font: 400 20px var(--title-font), "Times New Roman", serif; margin: 0 0 .6rem; }
   .legend { color: var(--muted); font-size: 13px; padding-bottom: .7rem; border-bottom: 1px dashed var(--rule); margin-bottom: .5rem; }
@@ -140,7 +148,7 @@
   // Coordinates are [longitude, latitude]. Where there's no street address yet, the town centre is used.
   // side: which side of its dot the label sits on.
   // TO CONFIRM: Chanman's address (placed in downtown Providence until we have it)
-  const restaurant = { name: 'Chanman', place: 'Providence, RI', at: [-71.4128, 41.8240], side: 'left' };
+  const restaurant = { name: 'Chanman', place: 'Providence, RI', at: [-71.4128, 41.8240], side: 'above' };
 
   // The plate list, grouped by supplier, in the order it's revealed.
   //   farm: true   → traced to where it's grown (a ring)
@@ -157,17 +165,17 @@
     { name: 'Warwick Poultry',            place: 'Providence, RI', at: [-71.4215, 41.8335], side: 'right',
       items: ['Chicken'],
       say: 'He makes the chicken broth from scratch with birds from Warwick Poultry.' },
+    // TO CONFIRM: 26 Morton St, Johnston, per a 2016 state filing (placed at the town centre for now)
+    // joinSay: no new caption; its words are in the chicken's caption, same paragraph, from the start (one story beat)
+    { name: 'Rhode Island Beef & Veal',   place: 'Johnston, RI',   at: [-71.5065, 41.8217], side: 'left', joinSay: true,
+      items: ['Beef'],
+      say: 'The beef comes from Rhode Island Beef & Veal, a family-run butcher that processes meat from regional farms.' },
     // Just across the street, so it sits on Chanman's spot. atRestaurant: no arrow, just an open dot over
     // Chanman's dot, with its name on the other side from Chanman's (right) so the two don't overlap
     { name: 'Sunny Market',               place: 'Providence, RI', at: restaurant.at, atRestaurant: true, side: 'right', together: true,   // together: its ingredients all come up at once
       items: ['Lemongrass', 'Garlic', 'Hard ginger (galangal)', 'Eggplant', 'Celery', 'Salt', 'MSG', 'Sugar',
               'Anchovy fish paste', 'Rice'],
-      say: 'The kroeung, a ginger, garlic and lemongrass paste integral to Cambodian cooking, is made in house, too. Nearly all the ingredients he cooks with come from the Vietnamese grocer just across the street.',      // sayAfter: a second caption, once its ingredients are on the list
-      sayAfter: 'The owners of Sunny Market declined to comment. A Providence Journal article from 2002 reports that the owner picks up fresh produce and meat from purveyors in New York City’s Chinatown each week.' },
-    // TO CONFIRM: 26 Morton St, Johnston, per a 2016 state filing (placed at the town centre for now)
-    { name: 'Rhode Island Beef & Veal',   place: 'Johnston, RI',   at: [-71.5065, 41.8217], side: 'left',
-      items: ['Beef'],
-      say: 'The beef comes from Rhode Island Beef & Veal, a family-run butcher that processes meat from regional farms.' },
+      say: 'Nearly all his other ingredients come from Sunny Market, a Cambodian grocer across the street.The owners unfortunately did not want to talk with us. A Providence Journal article from 2002 reports that the owner picks up fresh produce and meat from purveyors in New York City’s Chinatown each week.' },
   ];
 
   // ============ SET-UP ============
@@ -208,7 +216,7 @@
       t.local = !t.area && miles(t.at, restaurant.at) < 100 && (!i || t.to.local);
       t.regional = !t.area && miles(t.at, restaurant.at) < 500;   // fits the middle view (New England and Maine)
       t.shape = t.area ? 'area' : t.farm || i < s.chain.length - 1 ? 'ring' : 'square';
-      t.state = { a: 0, p: 0, cur: 0 };   // appear, arrow drawn, is the newest stop (shows its name)
+      t.state = { a: 0, p: 0, cur: 0, out: 0 };   // appear, arrow drawn, is the newest stop (shows its name), arrow faded away
       stops.push(t);
     });
     s.state.hl = 0;   // highlighted
@@ -306,9 +314,10 @@
     }
 
     const label = (g, s) => {
-      const centred = s.shape === 'area' && !s.side;
+      const above = s.side === 'above';   // centred over its dot, the place just above the dot and the name over that
+      const centred = above || (s.shape === 'area' && !s.side);
       const x = centred ? 0 : s.side === 'left' ? -13 : 13, anchor = centred ? 'middle' : s.side === 'left' ? 'end' : 'start';
-      const l = g.append('g');
+      const l = g.append('g').attr('transform', above ? 'translate(0,-31)' : null);
       const name = l.append('text').attr('class', 'name').attr('x', x).attr('y', 0).attr('text-anchor', anchor).text(s.name);
       const place = l.append('text').attr('class', 'place').attr('x', x).attr('y', 17).attr('text-anchor', anchor).text(s.place);
       return { g: l, x, anchor, name, place };
@@ -382,7 +391,9 @@
     const acx = (all[0][0] + all[1][0]) / 2, acy = (all[0][1] + all[1][1]) / 2;
     const country = [[acx - hw, acy - hh], [acx + hw, acy + hh]];
     // (everything here is within a few miles of the restaurant, so the close-up can go in tighter than for F&L)
-    const newEngland = around([restaurant, ...stops.filter((u) => u.local)].map((u) => u.xy), 1);
+    // Pulled back to show most of Rhode Island around them, so Providence reads in context
+    const rhodeIsland = [[-71.80, 41.45], [-71.15, 42.00]].map((p) => proj(p));   // west/south and east/north corners
+    const newEngland = around([restaurant, ...stops.filter((u) => u.local)].map((u) => u.xy).concat(rhodeIsland), 1);
     const region = around([restaurant, ...stops.filter((u) => u.regional)].map((u) => u.xy));
     const frames = stops.map((t, i) => {
       const shown = stops.slice(0, i + 1);
@@ -392,12 +403,16 @@
 
     const receipt = document.getElementById('receipt');
     let W, H, zooms, closeUp;
-    const fit = ([[x0, y0], [x1, y1]]) => {   // [centre x, centre y, visible width] that fits a box in the free space
+    const fit = ([[x0, y0], [x1, y1]], centre) => {   // [centre x, centre y, visible width] that fits a box in the free space
       const r = receipt.getBoundingClientRect(), side = innerWidth > 760;
       const wide = x1 - x0 > 500;   // the whole country needs less room for labels than the close-up
       // (L leaves room on the left for the restaurant's name; R, room for a label running right from far stops)
       const L = wide ? 150 : 170, T = 130, R = side ? r.left - (wide ? 160 : 170) : W - 40, B = side ? H - (wide ? 150 : 200) : r.top - 30;
       const k = Math.min((R - L) / (x1 - x0), (B - T) / (y1 - y0));
+      // centre: a point to put in the middle of the page instead (same zoom). Chanman's label sits above its
+      // dot, so the middle of the label (about 22px up) is what lands in the middle.
+      // It's also zoomed so the box (most of Rhode Island) covers about three quarters of the screen's area.
+      if (centre) { const kc = Math.sqrt(0.75 * W * H / ((x1 - x0) * (y1 - y0))); return [centre[0], centre[1] - 22 / kc, W / kc]; }
       return [(x0 + x1) / 2 - ((L + R) / 2 - W / 2) / k, (y0 + y1) / 2 - ((T + B) / 2 - H / 2) / k, W / k];
     };
     function layout() {
@@ -406,7 +421,7 @@
       svg.attr('viewBox', `0 0 ${W} ${H}`);
       allImgs.forEach(([, img]) => sizePhoto(img));
       measureFixed();
-      const views = frames.map(fit);
+      const views = frames.map((f) => fit(f, f === newEngland ? restaurant.xy : null));   // the Rhode Island view: Chanman in the middle
       zooms = views.slice(1).map((v, i) => d3.interpolateZoom(views[i], v));
       closeUp = Math.max(...closeFrames.map((f) => fit(f)[2]));
     }
@@ -468,7 +483,7 @@
         const tl0 = Math.hypot(bx - c[0], by - c[1]) || 1, tx0 = (bx - c[0]) / tl0, ty0 = (by - c[1]) / tl0;
         const ex = bx - tx0 * head * 3.5, ey = by - ty0 * head * 3.5;
         // A stop right next door (Dune Brothers, if it's as close as placed) is too close for an arrow to read
-        t.arrow.style('--c', colour).style('opacity', a && len > 34 + head * 5 ? fade : 0);
+        t.arrow.style('--c', colour).style('opacity', a && len > 34 + head * 5 ? fade * (1 - t.state.out) : 0);
         const d = `M${ax} ${ay} Q${c[0]} ${c[1]} ${ex} ${ey}`;
         t.line.attr('d', d).style('stroke-width', width);
         // Drawn on by a dash the length of the whole line (pathLength="1", so nothing needs measuring)
@@ -628,9 +643,34 @@
       } else if (i) {
         tl.set(cam, { at: i });
       }
-      if (t.say) {   // swap the caption
-        const el = stage.appendChild(Object.assign(document.createElement('p'), { className: 'caption', textContent: t.say }));
+      if (t.say && !t.joinSay) {   // swap the caption
+        const el = stage.appendChild(Object.assign(document.createElement('p'), { className: 'caption' }));
+        // Its words, then (in the same paragraph) the words of the stops that follow with joinSay. Each stop's
+        // name in them is wrapped so it can turn blue when that stop comes onto the map.
+        for (let j = i; j < stops.length && (j === i || stops[j].joinSay); j++) {
+          const u = stops[j], [before, ...after] = u.say.split(u.name);
+          if (j > i) el.append(' ');
+          el.append(before);
+          if (after.length) {
+            u.nameEl = el.appendChild(Object.assign(document.createElement('span'), { className: 'caption-name', textContent: u.name }));
+            el.append(after.join(u.name));
+          }
+        }
+        // sayMore: a second paragraph under it, in the same caption, that comes in with it
+        // (its name in there turns blue too, like the others)
+        if (t.sayMore) {
+          const more = el.appendChild(Object.assign(document.createElement('span'), { className: 'caption-more' }));
+          const [before, ...after] = t.sayMore.split(t.name);
+          more.append(before);
+          if (after.length) {
+            const nameEl = more.appendChild(Object.assign(document.createElement('span'), { className: 'caption-name', textContent: t.name }));
+            t.nameEl = t.nameEl ? [].concat(t.nameEl, nameEl) : nameEl;
+            more.append(after.join(t.name));
+          }
+        }
         tl.to(caption, { autoAlpha: 0, duration: 0.3 }, '<');
+        // The arrows from the stops before fade away with the old caption, so they don't run under the new one
+        stops.slice(0, i).forEach((u) => tl.to(u.state, { out: 1, duration: 0.3 }, '<'));
         fadeIn(el, '<0.3');
         caption = el;
       }
@@ -644,6 +684,7 @@
         tl.set(t.el, { autoAlpha: 1 }, '>');
       }
       tl.to(t.state, { a: 1, duration: 0.3 }, '<');
+      if (t.nameEl) tl.set(t.nameEl, { color: css.getPropertyValue('--ink2').trim() }, '<');   // its name in the caption turns blue
       tl.set(t.state, { cur: 1 }, '<');                                   // its name appears at once
       if (i) tl.to(stops[i - 1].state, { cur: 0, duration: 0.3 }, '<');   // and the previous stop's name goes
       // Photos: the ones on show shrink to thumbnails when a new supplier (or the next photos) comes in;
@@ -679,6 +720,7 @@
         caption = el;
         tl.to({}, { duration: 0.8 });
       }
+      if (t.sayMore) tl.to({}, { duration: 0.8 });   // a longer caption: a little more scrolling to read it
       tl.to({}, { duration: 0.3 });
       prevOwner = s;
     });

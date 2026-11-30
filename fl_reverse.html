@@ -67,7 +67,7 @@
   }
   .caption {
     /* A band across the top, between the left edge and the plate list; the map is framed below it */
-    position: absolute; top: var(--pad); left: var(--pad); width: min(46rem, calc(100vw - min(21rem, 32vw) - 3 * var(--pad)));
+    position: absolute; top: var(--pad); left: var(--pad); width: calc(50vw - var(--pad));   /* out to the middle of the page */
     color: var(--ink); visibility: hidden;
     /* A panel of page colour behind the words, so the map doesn't show through; its edges fade softly into
        the map (the padding is cancelled out by the margin, so the words stay where they were) */
@@ -128,7 +128,7 @@
 <div class="scroller">
   <div class="stage">
     <svg id="map" aria-label="Map of where each ingredient in Frank &amp; Laurie's marinated tomato salad comes from"></svg>
-    <p class="caption" id="intro">For Eric, the founder and head chef, sourcing is everything. <span id="intro-more" style="visibility: hidden">Eric imports his olive oil from La Calcinara, a small couple-owned farm in Marche, Italy.</span></p>
+    <p class="caption" id="intro">For Eric, the founder and head chef, sourcing is everything. <span id="intro-more" style="visibility: hidden">Eric imports his olive oil from <span id="calcinara-name">La Calcinara</span>, a small couple-owned farm in Marche, Italy.</span></p>
     <div class="receipt" id="receipt">
       <h2>Marinated Tomato Salad</h2>
       <div id="rows"></div>
@@ -167,11 +167,11 @@
   // La Calcinara, Chefs' Warehouse, Foggy Notion, Moonrose, Wishing Stone, The Ellen Marie, Shell and Claw, Maine Garum
   const supplierList = [
     // Sends its garum straight to the restaurant; Shell and Claw (behind it) is revealed first
-    { name: 'Maine Garum',        place: 'Waldoboro, ME',       at: [-69.3756, 44.0953], side: 'right', short: 'Maine',               // town centre
+    { name: 'Maine Garum',        place: 'Waldoboro, ME',       at: [-69.3756, 44.0953], side: 'right', short: 'Maine', highlight: 'Maine Garum',               // town centre
       items: ['Garum fish sauce'],
       say: 'The crabs are delivered to Maine Garum, which processes the inedible bits of the crab into garum, a fish sauce that was popular in Ancient Rome and Vietnam.',
       then: [
-        { name: 'Shell and Claw', place: 'Brave Boat Harbor, ME', at: [-70.6556, 43.0995], farm: true, short: 'Maine',
+        { name: 'Shell and Claw', place: 'Brave Boat Harbor, ME', at: [-70.6556, 43.0995], farm: true, short: 'Maine', highlight: 'Shell & Claw',
           photos: [['shellclaw_fl.jpg', 'Shell and Claw']],
           say: 'The salad’s fish sauce is made of fermented green crabs caught by Shell & Claw in Brave Boat Harbor, Maine. The fishery was started by a former marine-science teacher and his student to combat the invasive species in their bay.' },
       ] },
@@ -181,11 +181,11 @@
       items: ['Green crabs'],
       then: [
         // A fishing boat, so it's placed out in the middle of the bay (marked as the source, like a farm)
-        { name: 'The Ellen Marie', place: 'fishermen in Narragansett Bay, RI', at: [-71.3600, 41.6200], farm: true,
+        { name: 'The Ellen Marie', place: 'fishermen in Narragansett Bay, RI', at: [-71.3600, 41.6200], farm: true, highlight: ['Swav Hermanowski', 'Dune Brothers'],
           photos: [['ellenmarie_fl.jpg', 'Swav Hermanowski holding two striped bass']],
           say: 'Locally caught green crabs give the chili crisp its crunch. The seafood is an invasive species caught by fisherman Swav Hermanowski. He supplies Dune Brothers, who delivers it to Frank & Laurie’s.' },
       ] },
-    { name: 'Wishing Stone Farm', place: 'Little Compton, RI', at: [-71.1717, 41.5101], side: 'right', farm: true,
+    { name: 'Wishing Stone Farm', place: 'Little Compton, RI', at: [-71.1717, 41.5101], side: 'right', farm: true, highlight: 'Wishing Stone Farm',
       items: ['Tomatoes', 'Garlic', 'Onion'],
       photos: [['wishing_fl.webp', 'Farmers at Wishing Stone Farm']],
       say: 'Supporting farms like Wishing Stone Farm, the oldest farm in Rhode Island, is key to what Eric does. “Keeping dollars in the local economy is a big part of it for me. We’re supporting them with money because I really need them to stick around. For quality’s sake.”' },
@@ -199,10 +199,10 @@
       say: '“Nothing goes on if it’s not mostly from around here,” Eric said. He works with farms across New England and adjusts his menu to what they can supply. When we spoke with him, three farmers had delivered tomatoes just that week.' },
     { name: "Chefs' Warehouse",   place: 'New Bedford, MA',     at: [-70.9358, 41.6594], side: 'right',               // 2301 Purchase St
       items: ['Chili flakes'],
-      say: [
-        'He stocks only a handful of ingredients from Chefs’ Warehouse, a major restaurant distributor. In this case, the salad’s chili flakes come from the multinational distributor.',
-        'Chefs’ Warehouse, a smaller, more luxury-oriented competitor to Sysco, doesn’t list a country of origin for the flakes. They’re likely grown in China or India, two of the biggest exporters of the spice.',
-      ],
+      // One beat: both parts in the same caption. highlight: these words turn blue once it's on the map.
+      highlight: 'Chefs’ Warehouse',
+      say: 'He stocks only a handful of ingredients from Chefs’ Warehouse, a major restaurant distributor. In this case: the salad’s chili flakes. ' +
+        'The smaller, more high-end competitor to Sysco, doesn’t pubically list their country of origin. They’re likely grown in China or India, two of the biggest exporters of the spice.',
       then: [
         // listOnly: named in the plate list under Chefs' Warehouse, but not drawn on the map (no arrow, and the
         // camera doesn't go out to Asia). Take it out to put the shaded areas over China and India back.
@@ -213,6 +213,7 @@
     { name: 'La Calcinara',       place: 'Candia, Ancona, Italy', at: [13.4858, 43.5709], side: 'right', farm: true,  // Via Calcinara 102/a
       items: ['Olive oil'],
       photos: [['oliveoil_fl.jpg', 'Olive oil from La Calcinara']],
+      highlightId: 'calcinara-name',   // its name in the opening caption, to turn blue
       join: 'intro-more' },   // join: no new caption; the rest of the opening caption (this id) fades in beside the first sentence
   ];
 
@@ -778,8 +779,16 @@
     let caption = document.getElementById('intro');
     const stage = document.querySelector('.stage');
     // Swaps the caption for a new one with this text
-    const sayNext = (text) => {
-      const el = stage.appendChild(Object.assign(document.createElement('p'), { className: 'caption', textContent: text }));
+    const sayNext = (text, t) => {
+      const el = stage.appendChild(Object.assign(document.createElement('p'), { className: 'caption' }));
+      // highlight: words in the caption (a supplier's name) that turn blue once that stop is on the map
+      // (one name, or a list of them)
+      const terms = [].concat((t && t.highlight) || []);
+      const parts = terms.length ? text.split(new RegExp(`(${terms.map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')})`)) : [text];
+      parts.forEach((part, j) => {   // odd parts are the names
+        if (j % 2) (t.nameEls = t.nameEls || []).push(el.appendChild(Object.assign(document.createElement('span'), { textContent: part })));
+        else el.append(part);
+      });
       tl.to(caption, { autoAlpha: 0, duration: 0.3 }, '<');
       fadeIn(el, '<0.3');
       caption = el;
@@ -806,7 +815,7 @@
       if (t.say) {
         const captions = Array.isArray(t.say) ? t.say : [t.say];
         captions.forEach((text, captionIndex) => {
-          sayNext(text);   // swap the caption
+          sayNext(text, t);   // swap the caption
           if (captionIndex < captions.length - 1) tl.to({}, { duration: 0.6 });
         });
       }
@@ -824,6 +833,8 @@
       if (t !== s) tl.set(t.el, { autoAlpha: 1 }, here);   // its line in the plate list: where the supplier gets it from
       tl.to(t.state, { a: 1, duration: 0.3 }, here);
       tl.set(t.state, { cur: 1 }, here);                                   // its name appears at once
+      if (t.highlightId) t.nameEls = [document.getElementById(t.highlightId)];
+      if (t.nameEls) tl.set(t.nameEls, { color: css.getPropertyValue('--ink2').trim() }, here);   // and turns blue in the caption
       if (i) tl.to(stops[i - 1].state, { cur: 0, duration: 0.3 }, here);   // and the previous stop's name goes
       // Its photo comes in with it, just fading in where it sits
       if (t.imgs) { t.imgs.forEach((img) => tl.fromTo(img, { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.3 }, here)); shownPhotos = t.imgs; }

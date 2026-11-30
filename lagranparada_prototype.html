@@ -67,7 +67,7 @@
   }
   .caption {
     /* A band across the top, between the left edge and the plate list; the map is framed below it */
-    position: absolute; top: var(--pad); left: var(--pad); width: min(46rem, calc(100vw - min(21rem, 32vw) - 3 * var(--pad)));
+    position: absolute; top: var(--pad); left: var(--pad); width: calc(50vw - var(--pad));   /* out to the middle of the page */
     color: var(--ink); visibility: hidden;
     /* A panel of page colour behind the words, so the map doesn't show through */
     padding: 16px 20px; margin: -16px -20px; background: var(--p1); border-radius: 12px;
