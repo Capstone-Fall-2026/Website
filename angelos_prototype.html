@@ -231,7 +231,7 @@
     { caption: 'Jamie has the personal contact information for each of these suppliers, a product of having sourced from them for generations.', stops: [qualityBeef.chain[0], delToro.chain[0], qualityFood.chain[0], graziano.chain[0]] },
     { caption: 'The remainder of the ingredients, including breadcrumbs, eggs, onions, and some spices come from national wholesalers Sysco and Restaurant Depot.', stops: [sysco.chain[0], restaurantDepot.chain[0]] },
     { caption: "Sysco, founded in 1969, is the world's largest food distributor, controlling roughly 15% of the US foodservice market.", stops: [], showDistributorLocations: true },
-    { caption: 'Restaurant Depot, founded in 1996 has 169 locations nationwide.', stops: [], showRestaurantDepotLocations: true },
+    { caption: 'Restaurant Depot, founded in 1996 has 169 locations nationwide.', stops: [] },
     { caption: 'Because of their size, these distributors enable restaurants to access reliable ingredients, but independent distributors struggle to compete.', stops: [] },
     { caption: 'In March 2026, Sysco announced plans to acquire Restaurant Depot… and control even more of the nation’s distribution.', stops: [] },
     { caption: 'As Sysco and Restaurant Depot transform the restaurant industry, ingredient sourcing becomes increasingly challenging to trace.', stops: [] },
@@ -316,7 +316,6 @@
       const missingAddresses = [...restaurantDepotAddressSet].filter((address) => !availableAddresses.has(address));
       throw new Error(`Could not find coordinates for Restaurant Depot addresses: ${missingAddresses.join('; ')}`);
     }
-    const restaurantDepotDotState = { a: 0 };
     const createLocationDots = (locations, radius, className) => locations.map(({ address, at }) => {
       const xy = proj(at);
       if (!xy) throw new Error(`Could not project distributor address: ${address}`);
@@ -324,8 +323,9 @@
         .attr('aria-hidden', 'true').style('opacity', 0);
       return { xy, el };
     });
-    const distributorDots = createLocationDots(window.DISTRIBUTOR_LOCATIONS, 2.4, 'sysco-dot');
-    const restaurantDepotDots = createLocationDots(restaurantDepotLocations, 3.1, 'restaurant-depot-dot');
+    // Sysco's dots only: Restaurant Depot's addresses are left out
+    const syscoLocations = window.DISTRIBUTOR_LOCATIONS.filter(({ address }) => !restaurantDepotAddressSet.has(address));
+    const distributorDots = createLocationDots(syscoLocations, 2.4, 'sysco-dot');
 
     stops.forEach((t) => {   // arrows first, so every stop sits on top of them
       t.arrow = svg.append('g').attr('class', 'arrow' + (t.area ? ' uncertain' : ''));
@@ -432,10 +432,6 @@
         const [x, y] = screen(xy);
         el.attr('cx', x).attr('cy', y).style('opacity', distributorDotState.a);
       });
-      restaurantDepotDots.forEach(({ xy, el }) => {
-        const [x, y] = screen(xy);
-        el.attr('cx', x).attr('cy', y).style('opacity', restaurantDepotDotState.a);
-      });
       // From far out the local stops sit on top of each other, so their labels fade away
       const localLabels = gsap.utils.clamp(0, 1, (300 - w) / 150);
       const allArrowsFade = cam.at >= 6 ? localLabels : 1;
@@ -516,7 +512,6 @@
       caption = nextCaption;
       tl.to(cam, { at: i, duration: 0.7, ease: 'power1.inOut' }, at);
       if (beat.showDistributorLocations) tl.to(distributorDotState, { a: 1, duration: 0.4 }, at);
-      if (beat.showRestaurantDepotLocations) tl.to(restaurantDepotDotState, { a: 1, duration: 0.4 }, at);
 
       activeStops.forEach((t) => tl.to(t.state, { cur: 0, duration: 0.2 }, at));
       const nextOwners = [...new Set(beat.stops.map((t) => t.owner))];
