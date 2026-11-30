@@ -58,6 +58,8 @@
 
   /* One thin arrow per supplier, pointing the way the food travels */
   .arrow path { fill: none; stroke: var(--c); stroke-linecap: round; stroke-linejoin: round; }
+  /* the open dot each arrow traces out from (and Sunny Market's, inside Chanman's dot) */
+  .arrow .start, .supplier .start { fill: var(--p1); stroke: var(--c); stroke-width: 2; }
 
   /* Words */
   .heading {
@@ -87,6 +89,9 @@
     visibility: hidden;
   }
   .item.chain { color: var(--muted); font-size: 13px; padding-left: 1.8rem; }   /* where a supplier gets it from */
+  /* A thin white line between items from the same supplier */
+  .item + .item { position: relative; }
+  .item + .item::before { content: ''; position: absolute; top: 0; left: .4rem; right: .4rem; height: 1px; background: #fff; }
 
   /* Photos sit beside the producer's name on the map. The script puts each one in the first spot near the
      name where it covers no text, and shrinks it (or leaves it out) when there's no room. Once the story
@@ -152,8 +157,9 @@
     { name: 'Warwick Poultry',            place: 'Providence, RI', at: [-71.4215, 41.8335], side: 'right',
       items: ['Chicken'],
       say: 'He makes the chicken broth from scratch with birds from Warwick Poultry.' },
-    // TO CONFIRM: Sunny Market's address (placed in South Providence until we have it)
-    { name: 'Sunny Market',               place: 'Providence, RI', at: [-71.4220, 41.8010], side: 'right', together: true,   // together: its ingredients all come up at once
+    // Just across the street, so it sits on Chanman's spot. atRestaurant: no arrow, just an open dot over
+    // Chanman's dot, with its name on the other side from Chanman's (right) so the two don't overlap
+    { name: 'Sunny Market',               place: 'Providence, RI', at: restaurant.at, atRestaurant: true, side: 'right', together: true,   // together: its ingredients all come up at once
       items: ['Lemongrass', 'Garlic', 'Hard ginger (galangal)', 'Eggplant', 'Celery', 'Salt', 'MSG', 'Sugar',
               'Anchovy fish paste', 'Rice'],
       say: 'The kroeung, a ginger, garlic and lemongrass paste integral to Cambodian cooking, is made in house, too. Nearly all the ingredients he cooks with come from the Vietnamese grocer just across the street.',      // sayAfter: a second caption, once its ingredients are on the list
@@ -312,6 +318,7 @@
       t.arrow = svg.append('g').attr('class', 'arrow' + (t.area ? ' uncertain' : ''));
       t.line = t.arrow.append('path').attr('class', 'line');
       // Arrowhead: a small filled triangle
+      t.start = t.arrow.append('circle').attr('class', 'start').attr('r', 4.5);   // open dot at the start, on top of the line's end
       t.head = t.arrow.append('path').attr('d', 'M0 0 L-5 -3 L-5 3 Z').style('fill', 'var(--c)').style('stroke', 'none');
       if (t.area) {   // dotted line: a mask draws on over it, since the dots already use the dash pattern
         const id = 'reveal-' + Math.random().toString(36).slice(2);
@@ -329,6 +336,8 @@
         t.mark = t.g.append('ellipse');
       }
       // No dot or square at a single place: the arrow's tip and the name mark the spot (an empty group stands in)
+      // On the restaurant's spot: the same open dot as the arrows start from, sitting inside Chanman's dot
+      else if (t.atRestaurant) t.mark = t.g.append('circle').attr('class', 'start').attr('r', 4.5);
       else t.mark = t.g.append('g');
       t.label = label(t.g, t);
     });
@@ -352,6 +361,7 @@
     restaurant.g = svg.append('g').attr('class', 'restaurant');
     restaurant.g.append('circle').attr('r', 7);
     restaurant.label = label(restaurant.g, restaurant);   // stays put on its side; the halo keeps it readable over arrows
+    stops.filter((t) => t.atRestaurant).forEach((t) => t.g.raise());   // Sunny Market's open dot sits on top of Chanman's
 
     // ============ CAMERA: starts close on Providence and only pulls back as far as it needs to ============
     // Each stop gets a frame: everything shown so far, or the whole country once a faraway stop comes in.
@@ -423,7 +433,7 @@
         const { a, p } = t.state, { hl } = t.owner.state, [x, y] = screen(t.xy);
         t.sx = t.lx = x; t.sy = t.ly = y;   // for placing photos: its dot, and where its label hangs from
         // Not shown yet: hide it and skip the work
-        t.g.style('display', a ? null : 'none'); t.arrow.style('display', a ? null : 'none');
+        t.g.style('display', a ? null : 'none'); t.arrow.style('display', a && !t.atRestaurant ? null : 'none');
         if (!a) return;
         const colour = toGrey(1 - hl), fade = fadedOpacity + (1 - fadedOpacity) * hl;
         // The shape fades in; the name and place appear at full strength straight away
@@ -463,6 +473,7 @@
         t.line.attr('d', d).style('stroke-width', width);
         // Drawn on by a dash the length of the whole line (pathLength="1", so nothing needs measuring)
         (t.mask || t.line).attr('d', d).attr('stroke-dashoffset', 1 - p);
+        t.start.attr('cx', ax).attr('cy', ay).style('opacity', gsap.utils.clamp(0, 1, p * 10));   // shows as the line starts tracing
         t.head.attr('transform', `translate(${bx},${by}) rotate(${Math.atan2(ty0, tx0) * 180 / Math.PI}) scale(${head})`)
           .style('opacity', gsap.utils.clamp(0, 1, (p - 0.92) * 12));
       });

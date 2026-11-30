@@ -58,6 +58,7 @@
 
   /* One thin arrow per supplier, pointing the way the food travels */
   .arrow path { fill: none; stroke: var(--c); stroke-linecap: round; stroke-linejoin: round; }
+  .arrow .start { fill: var(--p1); stroke: var(--c); stroke-width: 2; }   /* the open dot each arrow traces out from */
 
   /* Words */
   .heading {
@@ -96,6 +97,9 @@
     visibility: hidden;
   }
   .item.chain { color: var(--muted); font-size: 13px; padding-left: 1.8rem; }   /* where a supplier gets it from */
+  /* A thin white line between items from the same supplier */
+  .item + .item { position: relative; }
+  .item + .item::before { content: ''; position: absolute; top: 0; left: .4rem; right: .4rem; height: 1px; background: #fff; }
 
   /* Narrow screens: the plate list moves to the bottom */
   @media (max-width: 760px) {
@@ -277,6 +281,7 @@
       t.arrow = svg.append('g').attr('class', 'arrow' + (t.area ? ' uncertain' : ''));
       t.line = t.arrow.append('path').attr('class', 'line');
       // Arrowhead: a small filled triangle
+      t.start = t.arrow.append('circle').attr('class', 'start').attr('r', 4.5);   // open dot at the start, on top of the line's end
       t.head = t.arrow.append('path').attr('d', 'M0 0 L-5 -3 L-5 3 Z').style('fill', 'var(--c)').style('stroke', 'none');
       if (t.area) {   // dotted line: a mask draws on over it, since the dots already use the dash pattern
         const id = 'reveal-' + Math.random().toString(36).slice(2);
@@ -414,6 +419,7 @@
         t.line.attr('d', d).style('stroke-width', width);
         // Drawn on by a dash the length of the whole line (pathLength="1", so nothing needs measuring)
         (t.mask || t.line).attr('d', d).attr('stroke-dashoffset', 1 - p);
+        t.start.attr('cx', ax).attr('cy', ay).style('opacity', gsap.utils.clamp(0, 1, p * 10));   // shows as the line starts tracing
         t.head.attr('transform', `translate(${bx},${by}) rotate(${Math.atan2(ty0, tx0) * 180 / Math.PI}) scale(${head})`)
           .style('opacity', gsap.utils.clamp(0, 1, (p - 0.92) * 12));
       });
