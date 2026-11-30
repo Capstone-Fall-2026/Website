@@ -79,8 +79,8 @@
 
   /* The plate list, like an order slip */
   .receipt {
-    position: absolute; top: var(--pad); right: var(--pad); width: calc(min(21rem, 32vw) + 40px);
-    max-height: calc(100vh - 2 * var(--pad)); overflow: hidden;
+    position: absolute; top: 24px; right: var(--pad); bottom: 24px; width: calc(min(21rem, 32vw) + 40px);
+    overflow: hidden;
     display: flex; flex-direction: column; justify-content: flex-start; font-size: 15px; line-height: 1.3;
     /* A solid panel of page colour, so the map never shows through the list (same soft edge as the captions) */
     padding: 16px 20px; margin: -16px -20px; background: var(--p1); border-radius: 12px;
@@ -107,7 +107,7 @@
 
   /* Narrow screens: the plate list moves to the bottom */
   @media (max-width: 760px) {
-    .receipt { top: auto; right: var(--pad); bottom: var(--pad); width: auto; height: 46vh; justify-content: flex-start; font-size: 13px; }
+    .receipt { top: auto; right: var(--pad); bottom: 24px; width: auto; height: 46vh; justify-content: flex-start; font-size: 13px; }
     .caption { display: block; width: min(30rem, calc(100vw - 2 * var(--pad))); font-size: 15px; }
   }
   .loading { position: absolute; inset: 0; display: grid; place-items: center; color: var(--muted); }
@@ -153,13 +153,13 @@
   const supplierList = [
     { name: 'Quality Beef',     place: 'West Warwick, RI', at: [-71.5167, 41.6967], side: 'left', mapOffset: [-30, 40], // separate it visually from Quality Food Co
       items: ['Hamburger'] },
-    { name: 'Restaurant Depot', place: 'Cranston, RI',     at: [-71.4373, 41.7798], side: 'left',
+    { name: 'Restaurant Depot', place: 'Cranston, RI',     at: [-71.4373, 41.7798], side: 'left', hideMapLabel: true,
       items: ['Breadcrumbs', 'Egg', 'Black pepper', 'Fresh garlic', 'Onions', 'Dried oregano'] },
     { name: 'Del Toro',         place: 'Providence, RI',   at: [-71.4331, 41.8279], side: 'right', list: 'beside',   // 393 Harris Ave
       items: ['Parsley', 'Basil', 'Potatoes'] },
     { name: 'Quality Food Co',  place: 'Warwick, RI',      at: [-71.4162, 41.7001], side: 'right', labelSide: 'left',
       items: ['Oil'] },
-    { name: 'Sysco',            place: 'Plympton, MA',     at: [-70.8145, 41.9534], side: 'right',
+    { name: 'Sysco',            place: 'Plympton, MA',     at: [-70.8145, 41.9534], side: 'right', hideMapLabel: true,
       items: ['Salt', 'Granulated garlic'] },
     { name: 'Duva',             place: 'Worcester, MA',    at: [-71.8023, 42.2626], side: 'left',
       items: ['Bread dough'],
@@ -169,7 +169,7 @@
       ] },
     { name: 'Stanislaus Tomatoes', place: 'Modesto, CA',   at: [-120.9800, 37.6200], side: 'right', farm: true,   // 624 Service Rd
       items: ['Tomatoes'] },
-    { name: "Graziano's",       place: '787 Charles St, Providence, RI 02904', at: [-71.4211970, 41.8577090], side: 'right', labelSide: 'left', dot: true,
+    { name: "Graziano's",       place: 'Providence, RI', at: [-71.4211970, 41.8577090], side: 'right', labelSide: 'left',
       items: ['Parmesan'] },
   ];
   const supplierOrder = [
@@ -298,7 +298,7 @@
     const label = (g, s) => {
       const centred = s.shape === 'area';
       const x = centred ? 0 : s.side === 'left' ? -13 : 13, anchor = centred ? 'middle' : s.side === 'left' ? 'end' : 'start';
-      const l = g.append('g');
+      const l = g.append('g').attr('transform', 'translate(0,8)');
       const name = l.append('text').attr('class', 'name').attr('x', x).attr('y', 0).attr('text-anchor', anchor).text(s.name);
       return { g: l, x, anchor, name };
     };
@@ -348,6 +348,7 @@
       // No dot or square at a single place: the arrow's tip and the name mark the spot (an empty group stands in)
       else t.mark = t.g.append('g');
       t.label = label(t.g, t);
+      if (t.owner.hideMapLabel) t.label.g.style('display', 'none');
     });
     // The ingredients each supplier provides, listed under its name — or, with list: 'beside', in a column
     // to the right of the name (for a supplier whose label would otherwise run into a neighbour's)
@@ -369,6 +370,7 @@
     restaurant.g = svg.append('g').attr('class', 'restaurant');
     restaurant.g.append('circle').attr('r', 7);
     restaurant.label = label(restaurant.g, restaurant);   // stays put on its side; the halo keeps it readable over arrows
+    restaurant.label.g.attr('transform', 'translate(12,-28)');
 
     // ============ CAMERA: starts close on Providence and only pulls back as far as it needs to ============
     // Each stop gets a frame: everything shown so far, or the whole country once a faraway stop comes in.
@@ -436,6 +438,7 @@
       });
       // From far out the local stops sit on top of each other, so their labels fade away
       const localLabels = gsap.utils.clamp(0, 1, (300 - w) / 150);
+      const allArrowsFade = cam.at >= 6 ? localLabels : 1;
       // The ingredient names under each supplier only show in the close-up; the plate list keeps them
       const stacks = gsap.utils.clamp(0, 1, (closeUp * 1.4 - w) / (closeUp * 0.4));
 
@@ -452,18 +455,19 @@
         t.g.style('display', a ? null : 'none'); t.arrow.style('display', a ? null : 'none');
         if (!a) return;
         const colour = toGrey(1 - hl), fade = fadedOpacity + (1 - fadedOpacity) * hl;
-        // The shape fades in; the name and place appear at full strength straight away
+        const localFade = t.local ? localLabels : 1;
+        // Local labels fade as the camera zooms out; all arrows fade on the final zoom out.
         t.g.style('--c', colour);
         t.mark.style('opacity', a);
         if (t.area) {
           const ex = t.area[0] * k, ey = t.area[1] * k;
           t.g.select('ellipse').attr('cx', x).attr('cy', y).attr('rx', ex).attr('ry', ey);
-          t.label.g.attr('transform', `translate(${x},${y + ey + 24})`).style('opacity', t.state.cur);
+          t.label.g.attr('transform', `translate(${x},${y + ey + 32})`).style('opacity', t.state.cur * localFade);
         } else {
           t.g.attr('transform', `translate(${x},${y})`);
           // A stop is named only while it's the newest one on the map; once the next stop comes in, it's
           // just its dot and arrow. Nearby stops also lose their names from far out, where they bunch up.
-          t.label.g.style('opacity', t.state.cur * (t.local ? localLabels : 1));
+          t.label.g.style('opacity', t.state.cur * localFade);
         }
 
         // Arrow to whoever it supplies, bowed into a gentle upward arc. Every arrow is the same thin line.
@@ -478,7 +482,7 @@
         const tl0 = Math.hypot(bx - c[0], by - c[1]) || 1, tx0 = (bx - c[0]) / tl0, ty0 = (by - c[1]) / tl0;
         const ex = bx - tx0 * head * 3.5, ey = by - ty0 * head * 3.5;
         // A stop right next door (Del Toro is half a mile away) is too close for an arrow to read
-        t.arrow.style('--c', colour).style('opacity', a && len > 34 + head * 5 ? fade : 0);
+        t.arrow.style('--c', colour).style('opacity', a && len > 34 + head * 5 ? fade * allArrowsFade : 0);
         const d = `M${ax} ${ay} Q${c[0]} ${c[1]} ${ex} ${ey}`;
         t.line.attr('d', d).style('stroke-width', width);
         // Drawn on by a dash the length of the whole line (pathLength="1", so nothing needs measuring)

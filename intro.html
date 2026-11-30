@@ -93,6 +93,12 @@
   /* A restaurant's written story, below its map: a readable column of text with photos between paragraphs */
   .article { max-width: 54rem; margin: 0 auto; padding-top: 10vh; font-size: clamp(18px, 1.4vw, 21px); line-height: 1.65; }
   .article p { margin: 0 0 1.2em; }
+  .article.closing-bubble {
+    margin: 20vh auto 0; padding: clamp(1.5rem, 4vw, 3rem);
+    background: rgba(38, 38, 238, .08); border-radius: 1.25rem;
+  }
+  .article.closing-bubble h2 { text-align: center; }
+  .article.closing-bubble p:last-child { margin-bottom: 0; }
   .article .photo {
     display: block; width: min(100%, 26rem); height: auto; margin: 2rem auto; border-radius: var(--photo-radius);
     filter: saturate(1.01) contrast(1.08) brightness(1.04);   /* same look as the portraits */
@@ -309,7 +315,7 @@
     <h2>Here’s the story of one restaurant’s meatballs and fries</h2>
   </div>
   <!-- Once Angelo's map has played: the map fades away and these words come up, before the panels -->
-  <div class="hero interlude"><p>We talked to four different restaurants across Providence to see how much we could find out about where the delicious food was actually coming from. We traced each ingredient as far as we could and came away with…</p></div>
+  <div class="hero interlude"><p>We talked to four restaurants across Providence to see if we could trace where the food we love actually comes from. Here’s what we found out…</p></div>
   <h1 class="hero-title"><span>Every bite you take<br>was grown somewhere.</span></h1>
   <div class="col main"></div>
   <div class="side"></div>
@@ -401,6 +407,20 @@
         <p>Over the years, Eric has formed tight relationships with these farms which help both partners. His consistent orders help steady the farms’ bottom line, and in turn they offer him a good deal. Their direct relationship also means that when farms like Wishing Stone have extra strawberries, for example, that they couldn’t sell, Eric gets a steep discount and can turn them into jams or vinegar. A seasonally changing menu affords him a lot of flexibility too, in what he needs to buy and what he wants to cook with. Their team is nimble and can make dishes which respond to the farms’ changing stock and what excites them.</p>
         <img class="photo" decoding="async" src="images_cap/web/salad_action_fl.jpg" alt="A forkful of marinated tomato coated in green crab chili crisp, lifted from the bowl" loading="lazy">
         <p>Eric has developed these connections for the unparalleled quality of their ingredients, but also because supporting local producers is a “core value” of theirs they wanted to “establish… pretty early on”. And this value goes deeper than what’s advertised on the menu. For example, the sourcing of the green crabs or the remarkable story behind them is not apparent for a customer — they get no extra credit for it. Nor do they flex just how much of the menu comes from around the area. Of course, Eric doesn’t do it for the praise (even if we think he might deserve it).</p>
+      </div>
+      <div class="article closing-bubble">
+        <h2>Our Experience</h2>
+        <p>When we started this independent study, we thought it was a school project that we were passionate about. We had no idea that it was going to change the way that we think about what making and eating food within our community really, deeply means.</p>
+        <p><strong>The methodology:</strong></p>
+        <p>TK</p>
+        <p>When an ingredient came from a giant wholesaler, we almost always lost our investigative trail.</p>
+        <p>As compared to when we caught the name of a fisherman, a farmer, or a baker TK. At the end of it all,</p>
+        <p><strong>The findings:</strong></p>
+        <p>Wholesalers are reliable and efficient.</p>
+        <p>Relationships with vendors matter.</p>
+        <p>Restaurants are working TK</p>
+        <p>We could have found more information if we had the money to do so. In a time when we want to know what we’re eating, large distributors are able to hide their sources from the public.</p>
+        <p>These takeaways are important. The numbers are important. But the honest truth is that this is a story about people. The restaurants we went to are working unbelievably hard to stick to their values within an economy and market. Those values are so incredibly different, from ingredients and sourcing being the absolute priority to a willingness to buy any ingredients at a decent price if it means making culturally resonant and truly authentic goods.</p>
       </div>
       <div class="spacer"></div>
     </div>

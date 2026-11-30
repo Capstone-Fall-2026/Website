@@ -110,7 +110,7 @@
 <div class="scroller">
   <div class="stage">
     <svg id="map" aria-label="Map of where each ingredient in La Gran Parada's Arroz con Guandules comes from"></svg>
-    <p class="caption" id="intro">At La Gran Parada, everything is “about cooking so that people eat as if they were in their own homes,” said Albania, the restaurant’s manager.</p>
+    <p class="caption" id="intro">Head Chef Carmela has been cooking at La Gran Parada since 2004. Arroz con Guandules, a traditional Dominican recipe, has always been on the menu.</p>
     <div class="receipt" id="receipt">
       <h2>Arroz con Guandules</h2>
       <div id="rows"></div>
@@ -145,7 +145,7 @@
       items: ['Vegetables', 'Sofrito (garlic, onion, celery)'], say: 'TK', arrowLane: -1 },
     { name: 'Yell-O-Glow', place: 'Everett, MA', at: [-71.0537167, 42.3956940], side: 'right',
       items: ['Rice'], say: 'TK' },
-    { name: 'Genere Foods', place: 'Providence, RI', at: [-71.4391190, 41.8005110], side: 'right',
+    { name: 'Génere Foods', place: 'Providence, RI', at: [-71.4391190, 41.8005110], side: 'right',
       items: ['Rice'], say: 'TK', arrowLane: 1 },
     { name: 'Delta Food Imports', place: 'Holliston, MA', at: [-71.4296280, 42.2296922], side: 'right',
       items: ['Guandules (pigeon peas)'], say: 'TK',
@@ -197,14 +197,12 @@
     s.state.hl = 0;   // highlighted
   });
   const beats = [
-    { caption: 'At La Gran Parada, everything is “about cooking so that people eat as if they were in their own homes,” said Albania, the restaurant’s manager.', stops: [] },
-    { caption: 'Arroz con Guandules is a traditional Dominican recipe that Head Chef Carmela has been cooking for La Gran Parada since 2004.', stops: [] },
-    { caption: '“It’s something we grew up with; everyone in the Dominican Republic knows how to make it.”', stops: [] },
-    { caption: 'Owner Manuel “has been buying rice and various vegetables from Yell-O-Glow for 15 to 20 years. He is incredibly loyal when it comes to vendors,” Albania said.', stops: [supplierList[1].chain[0]] },
-    { caption: 'The restaurant always sources its guandules (pigeon peas) from Andrés Ospina, a vendor with Delta Food Imports. He “offers the best quality,” Albania said.', stops: [supplierList[3].chain[0]] },
-    { caption: 'Depending on price, the restaurant also sources rice from Génere Foods. “We know all our vendors, and they know us. There’s a sense of mutual respect,” Albania said.', stops: [supplierList[2].chain[0]] },
-    { caption: 'La Gran Parada sources vegetables and spices from TK at America’s Fresh Produce, a sister company to Génere Foods. Génere also owns Bonollos Provisions and recently acquired Warwick Poultry.', stops: [supplierList[0].chain[0]] },
-    { caption: 'Manuel doesn’t have a personal relationship with anyone at Restaurant Depot because of its scale, “but they notice us because we spend about $200,000 a year buying groceries,” Albania said.', stops: [supplierList[4].chain[0]] },
+    { caption: 'Head Chef Carmela has been cooking at La Gran Parada since 2004. Arroz con Guandules, a traditional Dominican recipe, has always been on the menu.', stops: [] },
+    { caption: 'Owner Manuel has bought rice and vegetables from Yell-O-Glow for 15 to 20 years and remains loyal to his vendors.', stops: [supplierList[1].chain[0]] },
+    { caption: 'The restaurant always sources guandules (pigeon peas) from Andrés Ospina at Delta Food Imports because “he offers the best quality.”', stops: [supplierList[3].chain[0]] },
+    { caption: 'Depending on price, the restaurant also sources rice from Génere Foods.', stops: [supplierList[2].chain[0]] },
+    { caption: 'La Gran Parada sources vegetables and spices from América’s Fresh Produce. Génere also owns Bonollos Provisions and recently acquired Warwick Poultry.', stops: [supplierList[0].chain[0]] },
+    { caption: 'Manuel has no personal relationship with Restaurant Depot, but the restaurant spends about $200,000 annually there and “they notice us.”', stops: [supplierList[4].chain[0]] },
   ];
   // ============ THE PLATE LIST ============
   const rowsEl = document.getElementById('rows');
