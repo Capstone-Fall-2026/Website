@@ -488,7 +488,8 @@
   // depends on how many lines the names above it take, so it's measured (offsets ignore the slide-in
   // transforms), and again whenever the head changes size (the first panel's dish name appearing, a resize). ---
   const topWithin = (el, box) => { let y = 0; while (el && el !== box) { y += el.offsetTop; el = el.offsetParent; } return y; };
-  const alignNotes = () => [main, ...reading.querySelectorAll('.panel-head')].forEach((h) => {
+  // (document-wide, so the copies that slide in during a wipe line up too and the text doesn't jump when they land)
+  const alignNotes = () => [main, ...document.querySelectorAll('.panel-head')].forEach((h) => {
     const img = h.querySelector('.portrait'), note = h.querySelector(h === main ? '.head-text' : '.head-note');
     if (img && note && note.offsetParent) note.style.top = topWithin(img, note.offsetParent) + 'px';
   });
@@ -664,6 +665,7 @@
       className: 'panel wipe', innerHTML: `<div class="panel-head">${head(j + 1)}</div>`
     }));
     wipe.setAttribute('aria-hidden', 'true');
+    wipe.querySelectorAll('.content, .portrait').forEach((el) => notesWatch.observe(el));   // lines its text up with its photo
     return gsap.fromTo(wipe, { xPercent: 100 }, {
       xPercent: 0, ease: reduceMotion ? 'steps(1)' : 'none',
       scrollTrigger: {
