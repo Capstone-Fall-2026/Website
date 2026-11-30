@@ -43,6 +43,19 @@
   const ink = '#14191c';
   const outline = { coast: { opacity: 0.4 }, borders: { opacity: 0.22 } };   // map lines, faint
   const lineWidth = 2, dotRadius = 3.5;
+  const lineOpacity = outline.coast.opacity;   // the supplier lines are the same colour as the coastline behind them
+  // Staggered: the lines set off one after another, spread over this share of the animation (0 = all at once).
+  // Each one then takes the rest of the time to draw in, so the last one lands exactly as the animation ends.
+  const stagger = 0.6;
+  // The order they set off in: shuffled (the same way every time), so it doesn't go restaurant by restaurant
+  const order = trails.map((_, i) => i);
+  for (let i = order.length - 1, seed = 7; i > 0; i--) {
+    seed = (seed * 9301 + 49297) % 233280;
+    const j = Math.floor(seed / 233280 * (i + 1));
+    [order[i], order[j]] = [order[j], order[i]];
+  }
+  const startAt = [];
+  order.forEach((t, k) => { startAt[t] = order.length > 1 ? stagger * k / (order.length - 1) : 0; });
 
   window.OpeningMap = function (svgElement) {
     const svg = d3.select(svgElement);
@@ -53,10 +66,11 @@
     const clamp01 = (t) => Math.max(0, Math.min(1, t));
     function show(p) {
       if (p !== undefined) progress = p;
-      drawn.forEach(({ path, len, from, to }) => {
-        path.attr('stroke-dashoffset', len * (1 - progress)).style('opacity', progress > 0 ? 1 : 0);
-        if (from) from.attr('r', dotRadius * clamp01(progress / 0.06));            // over the first bit of the line
-        to.attr('r', dotRadius * clamp01((progress - 0.94) / 0.06));               // over the last bit
+      drawn.forEach(({ path, len, from, to }, i) => {
+        const p = clamp01((progress - startAt[i]) / (1 - stagger));   // this line's own progress, 0 to 1
+        path.attr('stroke-dashoffset', len * (1 - p)).style('opacity', p > 0 ? 1 : 0);
+        if (from) from.attr('r', dotRadius * clamp01(p / 0.06));            // over the first bit of the line
+        to.attr('r', dotRadius * clamp01((p - 0.94) / 0.06));               // over the last bit
       });
     }
 
@@ -90,7 +104,8 @@
           x0 = x1 + dx / l * r; y0 = y1 + dy / l * r;
         }
         const path = svg.append('path').attr('d', `M${x0},${y0} L${x1},${y1}`)   // a straight line
-          .attr('fill', 'none').attr('stroke', ink).attr('stroke-width', lineWidth).attr('stroke-linecap', 'round');
+          .attr('fill', 'none').attr('stroke', ink).attr('stroke-opacity', lineOpacity)
+          .attr('stroke-width', lineWidth).attr('stroke-linecap', 'round');
         const total = path.node().getTotalLength();
         path.attr('stroke-dasharray', `${total} ${total}`);
         return { path, len: total, from: away ? null : dot(x0, y0), to: dot(x1, y1) };

@@ -17,7 +17,7 @@
     --rule: rgba(20, 25, 28, .18);
     --pad: clamp(24px, 5vw, 72px);
 
-    --body-font: "LightSans";
+    --body-font: "HelveticaLight", "Helvetica Neue", Helvetica, Arial;   /* was "LightSans" (Limkin) */
     --title-font: "TitleFlare";
     --subtitle-font: "TitleSans";
     --body-size: 18px;
@@ -27,6 +27,7 @@
   @font-face { font-family: "TitleFlare"; src: url("font_cap/titleflare.otf") format("opentype"); font-display: swap; }
   @font-face { font-family: "TitleSans"; src: url("font_cap/titlesans.otf") format("opentype"); font-display: swap; }
   @font-face { font-family: "LightSans"; src: url("font_cap/TMT-Limkin-LightSans.otf") format("opentype"); font-display: swap; }
+  @font-face { font-family: "HelveticaLight"; src: local("HelveticaNeue-Light"), local("Helvetica Neue Light"); font-display: swap; }   /* Helvetica Neue Light, from the computer itself */
 
   * { box-sizing: border-box; }
   html { background: var(--p1); }
@@ -64,8 +65,8 @@
     font: var(--heading-size)/1.1 var(--title-font), "Times New Roman", serif;
   }
   .caption {
-    position: absolute; top: var(--pad); left: var(--pad); width: min(26rem, 40vw);
-    margin: 0; color: var(--ink); font-size: 19px; visibility: hidden;
+    position: absolute; top: var(--pad); left: var(--pad); width: min(32rem, 40vw);
+    margin: 0; color: var(--ink); font-size: clamp(22px, 1.9vw, 28px); visibility: hidden;   /* same size as the words beside each portrait */
   }
 
   /* The plate list, like an order slip */
@@ -80,7 +81,6 @@
   .group-head { display: flex; align-items: baseline; gap: .4rem; font: 400 15px var(--subtitle-font), system-ui; }
   .group-head .dots { flex: 1; border-bottom: 1px dotted var(--rule); transform: translateY(-.25em); min-width: 1rem; }
   .group-head .place { color: var(--muted); font: 13px var(--body-font), system-ui; white-space: nowrap; }
-  .group-head .mark { color: var(--ink2); width: 1em; text-align: center; }
   .item {
     padding: .15rem .4rem .15rem 1.1rem; margin: 0 -.4rem; border-radius: 6px;
     --hl: 0; background: rgba(38, 38, 238, calc(var(--hl) * .08));
@@ -157,7 +157,7 @@
       items: ['Lemongrass', 'Garlic', 'Hard ginger (galangal)', 'Eggplant', 'Celery', 'Salt', 'MSG', 'Sugar',
               'Anchovy fish paste', 'Rice'],
       say: 'The kroeung, a ginger, garlic and lemongrass paste integral to Cambodian cooking, is made in house, too. Nearly all the ingredients he cooks with come from the Vietnamese grocer just across the street.',      // sayAfter: a second caption, once its ingredients are on the list
-      sayAfter: 'Unfortunately, the owners of the market did not want to speak with us. An article from 2002 writes that their fresh produce and meat come from purveyors in New York City’s Chinatown.' },
+      sayAfter: 'The owners of Sunny Market declined to comment. A Providence Journal article from 2002 reports that the owner picks up fresh produce and meat from purveyors in New York City’s Chinatown each week.' },
     // TO CONFIRM: 26 Morton St, Johnston, per a 2016 state filing (placed at the town centre for now)
     { name: 'Rhode Island Beef & Veal',   place: 'Johnston, RI',   at: [-71.5065, 41.8217], side: 'left',
       items: ['Beef'],
@@ -206,8 +206,6 @@
       stops.push(t);
     });
     s.state.hl = 0;   // highlighted
-    const last = s.chain[s.chain.length - 1];
-    s.mark = last.farm ? '●' : last.area ? '◌' : '■';
   });
 
   // ============ THE PLATE LIST ============
@@ -216,7 +214,7 @@
   supplierList.forEach((s) => {
     s.el = div(rowsEl, 'group');
     s.el.innerHTML = `<div class="group-head"><span>${s.name}</span><span class="dots"></span>` +
-      `<span class="place">${s.place}</span><span class="mark">${s.mark}</span></div>`;
+      `<span class="place">${s.place}</span></div>`;
     s.items.forEach((r) => { r.el = div(s.el, 'item', r.name); r.state = { on: 0 }; });
     s.chain.slice(1).forEach((t) => { t.el = div(s.el, 'item chain', `↳ ${t.name}, ${t.place}`); });
   });

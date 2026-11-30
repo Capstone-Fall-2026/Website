@@ -14,13 +14,13 @@
     --accent: #1f5f8b;
     --pad: clamp(24px, 5vw, 72px);
     --pad-r: calc(var(--pad) + 48px);   /* keeps text clear of the side tabs */
-    --photo-radius: 24px;   /* rounded photo corners; matches the dish photo (rx: 28 in its drawing ≈ 24px on screen) */
+    --photo-radius: 8px;   /* rounded photo corners: the same on every photo (portraits, dish photo, photos in the written stories) */
 
     /* ---------- Type ----------
        Font families loaded below: "TitleFlare", "TitleSans", "LightSans", "LightFlare", "ExtraLightFlare".
        Each role gets a font and a size; most roles point at one of the three base fonts, so changing a base
        font changes every role that uses it. clamp(min, preferred, max) sizes grow with the window. */
-    --body-font: "LightSans";
+    --body-font: "HelveticaLight", "Helvetica Neue", Helvetica, Arial;   /* was "LightSans" (Limkin) */
     --title-font: "TitleFlare";
     --subtitle-font: "TitleSans";
 
@@ -43,7 +43,7 @@
     --story-font: var(--body-font);
     --story-size: var(--body-size);
     /* Side tab labels */
-    --tab-font: var(--subtitle-font);
+    --tab-font: var(--body-font);
     --tab-size: .95rem;
     /* Dish labels ("French Fries") and their sub-labels ("Farm name · Town").
        These use the drawing's coordinate units, so they scale with the dish picture. */
@@ -77,6 +77,7 @@
     src: url("font_cap/TMT-Limkin-ExtraLightFlare.otf") format("opentype");
     font-display: swap;
   }
+  @font-face { font-family: "HelveticaLight"; src: local("HelveticaNeue-Light"), local("Helvetica Neue Light"); font-display: swap; }   /* Helvetica Neue Light, from the computer itself */
   * { box-sizing: border-box; }
   html { background: var(--bg); }
   body { margin: 0; font: var(--body-size)/var(--body-leading) var(--body-font), system-ui, sans-serif; color: var(--ink); }
@@ -93,10 +94,13 @@
   .article { max-width: 54rem; margin: 0 auto; padding-top: 10vh; font-size: clamp(18px, 1.4vw, 21px); line-height: 1.65; }
   .article p { margin: 0 0 1.2em; }
   .article .photo {
-    display: block; width: min(100%, 26rem); height: auto; margin: 2rem auto; border-radius: 8px;   /* less rounded than the portraits */
+    display: block; width: min(100%, 26rem); height: auto; margin: 2rem auto; border-radius: var(--photo-radius);
     filter: saturate(1.01) contrast(1.08) brightness(1.04);   /* same look as the portraits */
   }
-  .article .photo.wide { width: min(100%, 34rem); }   /* a little bigger, but still inside the text column */
+  /* Fades in when it scrolls into view, the same .3s fade as the photos on the maps (the script adds .in) */
+  .article .photo.fade { opacity: 0; transition: opacity .3s; }
+  .article .photo.fade.in { opacity: 1; }
+  .article .photo.wide { width: min(100%, 26rem); }   /* same size as the others for now; make this bigger to set these apart */
   /* Story text: a justified column in the middle of the page, with wide margins either side */
   .story {
     min-height: 100vh; width: min(60%, 44rem); margin: 0 auto; padding: 8vh 0;
@@ -178,13 +182,19 @@
   .panel-head .full-name { display: inline; }
   .panel-head .short-name { display: none; }
   .panel-head .dish-name, .main .dish-name { margin: -.5rem 0 1rem; font: var(--intro-title-size)/1.1 var(--subtitle-font), system-ui; color: var(--ink2); }
+  .panel-head .dish-name.body-font { font-family: var(--body-font), system-ui; }   /* trying it out on Frank & Laurie's: same font as the body text */
   .panel-head .dish-name { display: block; }   /* the first panel's (.main) is shown by the intro once it has grown to full screen */
   .panel-head .dish-name ~ * .portrait, .panel-head .dish-name ~ .portrait { height: calc(82vh - 3.5rem); }   /* room for the dish's name above */
+  /* In the scrolling panels the portrait takes whatever height is left under the names, so a dish name that
+     wraps onto two lines (Frank & Laurie's) shrinks the photo instead of pushing its rounded bottom off screen */
+  .panel-head .content { height: calc(100vh - var(--pad) - 1.5rem); display: flex; flex-direction: column; }
+  .panel-head .content > .portrait, .panel-head .content > .pair { flex: 1 1 0; min-height: 0; height: auto; }
+  .panel-head .pair .portrait { height: 100%; }
   /* Text beside the portrait: only in the first panel once it's full screen (the intro fades it in).
      The portrait goes to the middle of the page (.content), so this starts just past it. */
   .head-text {
     position: absolute; top: var(--pad); bottom: var(--pad);
-    left: calc(50vw + clamp(1.5rem, 3vw, 3rem)); right: var(--pad-r); display: flex; flex-direction: column; justify-content: center;
+    left: calc(50vw + clamp(1.5rem, 3vw, 3rem)); right: var(--pad-r); display: flex; flex-direction: column; justify-content: flex-start;   /* top lined up with the photo's (the script sets top) */
     visibility: hidden;
   }
   .head-text h3 {
@@ -207,7 +217,7 @@
   .panel-head .head-note {
     position: absolute; top: var(--pad); bottom: var(--pad); margin: 0;
     left: calc(50vw + clamp(1.5rem, 3vw, 3rem)); right: 3.5rem; max-width: none;   /* right up to the photo, and out to the side tabs */
-    display: flex; flex-direction: column; justify-content: center;
+    display: flex; flex-direction: column; justify-content: flex-start;   /* top lined up with the photo's (the script sets top) */
     font: clamp(22px, 1.9vw, 28px)/1.45 var(--body-font), system-ui, sans-serif; color: var(--ink);   /* the light (not bold) font */
   }
   .panel-head .head-note p { margin: 0; }
@@ -229,7 +239,7 @@
     width: 2.75rem; height: 5rem; padding: 0;
     border: 0; border-radius: 10px 0 0 10px;
     background: var(--accent); color: #fff;
-    font: 600 var(--tab-size)/1 var(--tab-font), system-ui;
+    font: 400 var(--tab-size)/1 var(--tab-font), system-ui;
     writing-mode: vertical-rl; cursor: pointer;
     box-shadow: -4px 0 16px rgba(0,0,0,.18);
     transform: translate(100%, -50%);                 /* hidden off the right edge */
@@ -352,7 +362,7 @@
         <p>The only item not handmade on Chanman’s menu is the fried bread he serves alongside the curries. It’s just slightly too time consuming. “Once my wife joins me here I’ll make it in-house,” he explains. Teech has been in the U.S. since 1984, when he immigrated from Cambodia. He lived briefly in California, whose sunshine appeals to him, especially today, while a torrential downpour falls outside. He settled in Providence though, for its cost of living and the Cambodian community that grew in Rhode Island in the late 70s and early 80s as refugees fled their country. Most concentrated in South Providence, where Teech opened Chanman. It wasn’t too difficult to open a restaurant here, with Asian supermarkets already open and supplying the ingredients he’d need.</p>
         <p>Chanman is in many ways his ode to Cambodian culture. Paintings of Cambodian temples cover the walls, and he’s eager to describe them. His love for his country emerges in the dishes on his menu. Though some he’s added to accommodate American taste (including Thai iced tea and spring rolls), he serves traditional items that reflect the meals he ate growing up. Accuracy is important. When learning how to make the dishes as an adult— he didn’t grow up cooking—he made them again and again “until they tasted right”.</p>
         <img class="photo wide" decoding="async" src="images_cap/web/chanman_tables.jpg" alt="A table at Chanman beneath a painting of the Cambodian countryside, flanked by carved wooden heads" loading="lazy">
-        <p>When we order his favorite dish, beef delicate soup, he smiles and whispers something to his colleague. Soon, two trays emerge from the kitchen, crammed with three of his other favorites. A silky confit-style braised pork dish. A rich and spiced ground chicken dip, served with a variety of crudités: star-cut cucumber and half-moons of sliced green eggplant. An herby and pungent chicken stir-fry laced with whole chilies. It’s hard to focus on the dish we came for. After the first bite though, the beef soup commands our attention. Warm, salty, and filled with vegetables on the verge of delectable collapse, it coats the sticky white rice for a sumptuous bite.</p>
+        <p>When we order his favorite dish, beef delicate soup, he smiles and whispers something to his colleague. Soon, two trays emerge from the kitchen, crammed with three of his other favorites. A silky confit-style braised pork dish. A rich and spiced ground chicken dip, served with a variety of crudités: star-cut cucumber and half-moons of split green eggplant. An herby and pungent chicken stir-fry laced with whole chilies. It’s hard to focus on the dish we came for. After the first bite though, the beef soup commands our attention. Warm, salty, and filled with vegetables on the verge of delectable collapse, it coats the sticky white rice for a sumptuous bite.</p>
         <img class="photo wide" decoding="async" src="images_cap/web/chanmanfood.jpg" alt="The spread from above: braised pork with an egg, a ground chicken dip with cucumber and cabbage, a chicken stir-fry on lettuce, and the beef soup" loading="lazy">
         <img class="photo" decoding="async" src="images_cap/web/chanman_dish.jpg" alt="A bowl of beef delicate soup with celery, eggplant and a red chili, beside a bowl of white rice" loading="lazy">
         <p>On a wide, pan-Asian menu, these classic Cambodian items are not his most popular. But, this blended menu appeals to his wide range of regulars. It’s a small shop, where it’s easy to talk to the folks at the table next to you or the workers behind the counter; the day we go, conversation flows across groups as people mingle while waiting for their change.</p>
@@ -378,12 +388,22 @@
   <article data-tab="F&L's">
     <div class="head">
       <h2>Frank &amp; Laurie's</h2>
-      <p class="dish-name">Tomato Salad with Green Crab &amp; Chili Crisp</p>
-      <img class="portrait" decoding="async" src="images_cap/web/IMG_2597.jpg" alt="Eric, the chef at Frank &amp; Laurie's, holding the tomato salad" style="object-position: 45% 35%;">
+      <p class="dish-name body-font">Marinated Tomatoes with Green Crab Chili Crisp</p>
+      <img class="portrait" decoding="async" src="images_cap/web/IMG_2597.jpg" alt="Eric, the chef at Frank &amp; Laurie's, holding the marinated tomatoes" style="object-position: 45% 35%;">
       <!-- Shown beside the portrait once this panel has slid in (not in the narrow strip) -->
-      <p class="head-note">Frank &amp; Laurie’s ethos is simple: good ingredients, locally sourced. The upscale new-American diner opened in 2024 with a mission to highlight quality, seasonal ingredients and feed their community.</p>
+      <p class="head-note">Frank &amp; Laurie’s ethos is simple: good ingredients, locally sourced. The upscale new-American diner opened in 2024 with a mission to highlight quality, seasonal ingredients and to feed their community.</p>
     </div>
-    <div class="body"><div class="panel-map" data-map="fl_reverse.html" data-length="1024" data-title="Map of where the ingredients in Frank &amp; Laurie's dish come from"></div><p>The rest of panel 4 goes here.</p><div class="spacer"></div><p>More of panel 4…</p><div class="spacer"></div></div>
+    <div class="body"><div class="panel-map" data-map="fl_reverse.html" data-length="1024" data-title="Map of where the ingredients in Frank &amp; Laurie's dish come from"></div>
+      <!-- The written story, below the map -->
+      <div class="article">
+        <p>Since they opened, Frank &amp; Laurie’s has thrived in the Mount Hope neighborhood. It’s common for a line to form before they open, but plenty of regulars still roll the dice for a table every week. Eric hopes to maintain the feel of a local spot, where people can drop in for casual pancakes, or for a relatively “attainable special occasion” meal. Thus he balances two goals: keeping prices reasonable, and using the local and high quality organic ingredients central to his dishes. These goals don’t conflict as much as you might expect, though.</p>
+        <img class="photo" decoding="async" src="images_cap/web/line_fl.jpg" alt="A line of people waiting on the sidewalk outside Frank &amp; Laurie’s under its striped awning" loading="lazy">
+        <p>Over the years, Eric has formed tight relationships with these farms which help both partners. His consistent orders help steady the farms’ bottom line, and in turn they offer him a good deal. Their direct relationship also means that when farms like Wishing Stone have extra strawberries, for example, that they couldn’t sell, Eric gets a steep discount and can turn them into jams or vinegar. A seasonally changing menu affords him a lot of flexibility too, in what he needs to buy and what he wants to cook with. Their team is nimble and can make dishes which respond to the farms’ changing stock and what excites them.</p>
+        <img class="photo" decoding="async" src="images_cap/web/salad_action_fl.jpg" alt="A forkful of marinated tomato coated in green crab chili crisp, lifted from the bowl" loading="lazy">
+        <p>Eric has developed these connections for the unparalleled quality of their ingredients, but also because supporting local producers is a “core value” of theirs they wanted to “establish… pretty early on”. And this value goes deeper than what’s advertised on the menu. For example, the sourcing of the green crabs or the remarkable story behind them is not apparent for a customer — they get no extra credit for it. Nor do they flex just how much of the menu comes from around the area. Of course, Eric doesn’t do it for the praise (even if we think he might deserve it).</p>
+      </div>
+      <div class="spacer"></div>
+    </div>
   </article>
 </div>
 
@@ -444,6 +464,26 @@
     `<section class="panel" style="z-index:${i + 1}">${i ? `<div class="panel-head">${head(i)}</div>` : ''}${body(i)}</section>`
   ).join('');
   const panels = [...reading.querySelectorAll('.panel')];
+
+  // --- The intro text beside each portrait starts level with the top of the photo. Where the photo starts
+  // depends on how many lines the names above it take, so it's measured (offsets ignore the slide-in
+  // transforms), and again whenever the head changes size (the first panel's dish name appearing, a resize). ---
+  const topWithin = (el, box) => { let y = 0; while (el && el !== box) { y += el.offsetTop; el = el.offsetParent; } return y; };
+  const alignNotes = () => [main, ...reading.querySelectorAll('.panel-head')].forEach((h) => {
+    const img = h.querySelector('.portrait'), note = h.querySelector(h === main ? '.head-text' : '.head-note');
+    if (img && note && note.offsetParent) note.style.top = topWithin(img, note.offsetParent) + 'px';
+  });
+  const notesWatch = new ResizeObserver(alignNotes);
+  [main, ...reading.querySelectorAll('.panel-head')].forEach((h) => h.querySelectorAll('.content, .portrait').forEach((el) => notesWatch.observe(el)));
+  document.fonts.ready.then(alignNotes);
+
+  // --- Photos in the written stories fade in as they come on screen (and stay once shown) ---
+  if (!reduceMotion && 'IntersectionObserver' in window) {
+    const seen = new IntersectionObserver((entries) => entries.forEach((e) => {
+      if (e.isIntersecting) { e.target.classList.add('in'); seen.unobserve(e.target); }
+    }), { threshold: 0.25 });
+    reading.querySelectorAll('.article .photo').forEach((img) => { img.classList.add('fade'); seen.observe(img); });
+  }
 
   // --- Restaurant maps inside the panels: each .panel-map is an empty stretch of its panel, as tall as the
   // map's story needs (data-length, in vh). The map itself is in a frame fixed to the screen, outside the
@@ -596,7 +636,9 @@
   // up behind the scenes, hidden. A copy of the next head slides across on top; when it lands, the
   // real head is sitting exactly behind it, so the copy hides and the real panel shows. Each panel
   // stacks above the one before, because GSAP leaves an unpinned panel shifted down by one screen.
-  const seams = panels.slice(1).map((panel, j) => {
+  // WIPE: true slides each new panel's head in from the right; false just scrolls one panel up after another
+  const WIPE = true;
+  const seams = !WIPE ? [] : panels.slice(1).map((panel, j) => {
     const wipe = document.body.appendChild(Object.assign(document.createElement('div'), {
       className: 'panel wipe', innerHTML: `<div class="panel-head">${head(j + 1)}</div>`
     }));
@@ -614,10 +656,24 @@
     }).scrollTrigger;
   });
 
-  // Where each panel "starts": the end of the intro for the first, the end of its wipe for the rest.
-  const panelStart = (i) => (i ? seams[i - 1].end : tl.scrollTrigger.end);
+  // With no wipe: when a new restaurant's head (photo, name and dish) reaches the top of the screen, it holds
+  // still for HOLD (% of a screen of scrolling) so you stay on it for a moment, then the page carries on.
+  const HOLD = 80;
+  if (!WIPE) panels.slice(1).forEach((panel) => {
+    ScrollTrigger.create({
+      trigger: panel.querySelector('.panel-head'), start: 'top top', end: `+=${HOLD}%`,
+      pin: true, anticipatePin: 1   // adds the hold's length below it, so the rest of the panel waits
+    });
+  });
+  ScrollTrigger.sort();   // these are made after the dish animations further down the page, so put them back in page order
 
-  // Tabs follow the scroll: a panel becomes current once its wipe is halfway across.
+  // Where each panel "starts": the end of the intro for the first; for the rest, the end of its wipe, or
+  // (with no wipe) where its top reaches the top of the screen.
+  const panelStart = (i) => !i ? tl.scrollTrigger.end
+    : WIPE ? seams[i - 1].end
+    : panels[i].getBoundingClientRect().top + lenis.scroll;
+
+  // Tabs follow the scroll: a panel becomes current once it's halfway up the screen.
   lenis.on('scroll', ({ scroll }) => {
     let i = 0;
     while (i < n - 1 && scroll >= panelStart(i + 1) - innerHeight / 2) i++;
