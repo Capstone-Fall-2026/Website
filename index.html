@@ -28,13 +28,13 @@
     --body-size: 18px;
     --body-leading: 1.6;
     /* Big title on the opening image ("Every bit you take was grown somewhere.?") */
-    --hero-font: var(--subtitle-font);   /* TitleSans (was --title-font) */
+    --hero-font: var(--title-font);
     --hero-size: clamp(2.5rem, 7vw, 6rem);
     /* Restaurant headings ("Angelo's", "Geoff's"...) */
-    --heading-font: var(--subtitle-font);   /* the bold Limkin (was --title-font) */
+    --heading-font: var(--title-font);
     --heading-size: clamp(1.6rem, 3vw, 2.6rem);
     /* Title above the text beside the portrait */
-    --intro-title-font: var(--subtitle-font);   /* TitleSans (was --title-font) */
+    --intro-title-font: var(--title-font);
     --intro-title-size: clamp(1.4rem, 2.4vw, 2.2rem);
     /* Ingredient close-up headings ("Meatballs") */
     --closeup-title-font: var(--subtitle-font);
@@ -93,6 +93,12 @@
   /* A restaurant's written story, below its map: a readable column of text with photos between paragraphs */
   .article { max-width: 54rem; margin: 0 auto; padding-top: 10vh; font-size: clamp(18px, 1.4vw, 21px); line-height: 1.65; }
   .article p { margin: 0 0 1.2em; }
+  .article.closing-bubble {
+    margin: 20vh auto 0; padding: clamp(1.5rem, 4vw, 3rem);
+    background: rgba(38, 38, 238, .08); border-radius: 1.25rem;
+  }
+  .article.closing-bubble h2 { text-align: center; }
+  .article.closing-bubble p:last-child { margin-bottom: 0; }
   .article .photo {
     display: block; width: min(100%, 26rem); height: auto; margin: 2rem auto; border-radius: var(--photo-radius);
     filter: saturate(1.01) contrast(1.08) brightness(1.04);   /* same look as the portraits */
@@ -136,7 +142,7 @@
   }
   .dish-intro h2 {
     margin: 0; text-align: center; color: #2626ee;
-    font-family: var(--title-font), Georgia, serif; font-size: var(--heading-size); line-height: 1.1;
+    font-family: var(--heading-font), Georgia, serif; font-size: var(--heading-size); line-height: 1.1;
   }
   .dish-intro img {
     display: block; max-width: 100%; height: min(68vh, 44rem); aspect-ratio: 4 / 3; object-fit: cover;
@@ -182,6 +188,7 @@
   .panel-head .full-name { display: inline; }
   .panel-head .short-name { display: none; }
   .panel-head .dish-name, .main .dish-name { margin: -.5rem 0 1rem; font: var(--intro-title-size)/1.1 var(--subtitle-font), system-ui; color: var(--ink2); }
+  .panel-head .dish-name.body-font { font-family: var(--body-font), system-ui; }
   .panel-head .dish-name { display: block; }   /* the first panel's (.main) is shown by the intro once it has grown to full screen */
   .panel-head .dish-name ~ * .portrait, .panel-head .dish-name ~ .portrait { height: calc(82vh - 3.5rem); }   /* room for the dish's name above */
   /* In the scrolling panels the portrait takes whatever height is left under the names, so a dish name that
@@ -316,7 +323,7 @@
     <h2>Here’s the story of one restaurant’s meatballs and fries</h2>
   </div>
   <!-- Once Angelo's map has played: the map fades away and these words come up, before the panels -->
-  <div class="hero interlude"><p>We talked to four different restaurants across Providence to see how much we could find out about where the delicious food was actually coming from. We traced each ingredient as far as we could and came away with…</p></div>
+  <div class="hero interlude"><p>We talked to four restaurants across Providence to see if we could trace where the food we love actually comes from. Here’s what we found out…</p></div>
   <h1 class="hero-title"><span>Every bite you take<br>was grown somewhere.</span></h1>
   <div class="col main"></div>
   <div class="side"></div>
@@ -415,7 +422,7 @@
   <article data-tab="F&L's" data-tab-icon="images_cap/fl_tab_icon.png">
     <div class="head">
       <h2>Frank &amp; Laurie's</h2>
-      <p class="dish-name">Marinated Tomatoes with Green Crab Chili Crisp</p>
+      <p class="dish-name body-font">Marinated Tomatoes with Green Crab Chili Crisp</p>
       <img class="portrait" decoding="async" src="images_cap/web/IMG_2597.jpg" alt="Eric, the chef at Frank &amp; Laurie's, holding the marinated tomatoes" style="object-position: 45% 35%;">
       <!-- Shown beside the portrait once this panel has slid in (not in the narrow strip) -->
       <p class="head-note">Frank &amp; Laurie’s ethos is simple: good ingredients, locally sourced. The upscale new-American diner opened in 2024 with a mission to highlight quality, seasonal ingredients and to feed their community.</p>
@@ -428,6 +435,20 @@
         <p>Over the years, Eric has formed tight relationships with these farms which help both partners. His consistent orders help steady the farms’ bottom line, and in turn they offer him a good deal. Their direct relationship also means that when farms like Wishing Stone have extra strawberries, for example, that they couldn’t sell, Eric gets a steep discount and can turn them into jams or vinegar. A seasonally changing menu affords him a lot of flexibility too, in what he needs to buy and what he wants to cook with. Their team is nimble and can make dishes which respond to the farms’ changing stock and what excites them.</p>
         <img class="photo" decoding="async" src="images_cap/web/salad_action_fl.jpg" alt="A forkful of marinated tomato coated in green crab chili crisp, lifted from the bowl" loading="lazy">
         <p>Eric has developed these connections for the unparalleled quality of their ingredients, but also because supporting local producers is a “core value” of theirs they wanted to “establish… pretty early on”. And this value goes deeper than what’s advertised on the menu. For example, the sourcing of the green crabs or the remarkable story behind them is not apparent for a customer — they get no extra credit for it. Nor do they flex just how much of the menu comes from around the area. Of course, Eric doesn’t do it for the praise (even if we think he might deserve it).</p>
+      </div>
+      <div class="article closing-bubble">
+        <h2>Our Experience</h2>
+        <p>When we started this independent study, we thought it was a school project that we were passionate about. We had no idea that it was going to change the way that we think about what making and eating food within our community really, deeply means.</p>
+        <p><strong>The methodology:</strong></p>
+        <p>TK</p>
+        <p>When an ingredient came from a giant wholesaler, we almost always lost our investigative trail.</p>
+        <p>As compared to when we caught the name of a fisherman, a farmer, or a baker TK. At the end of it all,</p>
+        <p><strong>The findings:</strong></p>
+        <p>Wholesalers are reliable and efficient.</p>
+        <p>Relationships with vendors matter.</p>
+        <p>Restaurants are working TK</p>
+        <p>We could have found more information if we had the money to do so. In a time when we want to know what we’re eating, large distributors are able to hide their sources from the public.</p>
+        <p>These takeaways are important. The numbers are important. But the honest truth is that this is a story about people. The restaurants we went to are working unbelievably hard to stick to their values within an economy and market. Those values are so incredibly different, from ingredients and sourcing being the absolute priority to a willingness to buy any ingredients at a decent price if it means making culturally resonant and truly authentic goods.</p>
       </div>
       <div class="spacer"></div>
     </div>
