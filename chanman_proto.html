@@ -76,7 +76,8 @@
 
   /* The plate list, like an order slip */
   .receipt {
-    position: absolute; top: var(--pad); right: var(--pad); width: min(21rem, 32vw);
+    position: absolute; top: var(--pad); right: calc(var(--pad) + 3rem);   /* clear of the side tabs */
+    width: min(21rem, 32vw);
     max-height: calc(100vh - 2 * var(--pad)); overflow: hidden;   /* only as tall as the list, so the panel fits it */
     display: flex; flex-direction: column; justify-content: flex-start; font-size: 15px; line-height: 1.3;
     /* A panel of page colour behind the list, its edges fading softly into the map, so nothing on the map shows
@@ -162,8 +163,9 @@
   //           on the map as small thumbnails beside its dot once the story moves on
   // DRAFT: so far every trail stops at a supplier (all squares); nothing is traced back further yet.
   const supplierList = [
+    // join: no new caption; its words come in after the opening sentence, which stays (like Frank & Laurie's)
     // TO CONFIRM: listed at 60 Bath St, Providence, despite the name (placed near there)
-    { name: 'Warwick Poultry',            place: 'Providence, RI', at: [-71.4215, 41.8335], side: 'right',
+    { name: 'Warwick Poultry',            place: 'Providence, RI', at: [-71.4215, 41.8335], side: 'right', join: true,
       items: ['Chicken'],
       say: 'He makes the chicken broth from scratch with birds from Warwick Poultry.' },
     // TO CONFIRM: 26 Morton St, Johnston, per a 2016 state filing (placed at the town centre for now)
@@ -329,7 +331,7 @@
       t.line = t.arrow.append('path').attr('class', 'line');
       // Arrowhead: two thin lines (non-scaling-stroke keeps them thin when the head is scaled up)
       t.start = t.arrow.append('circle').attr('class', 'start').attr('r', 4.5);   // open dot at the start, on top of the line's end
-      t.head = t.arrow.append('path').attr('d', 'M-5 -3 L0 0 L-5 3').attr('vector-effect', 'non-scaling-stroke').style('stroke-width', 2);
+      t.head = t.arrow.append('path').attr('d', 'M-5 -3 L0 0 L-5 3').attr('vector-effect', 'non-scaling-stroke').style('stroke-width', 1.7);
       if (t.area) {   // dotted line: a mask draws on over it, since the dots already use the dash pattern
         const id = 'reveal-' + Math.random().toString(36).slice(2);
         t.mask = svg.append('mask').attr('id', id).attr('maskUnits', 'userSpaceOnUse')
@@ -473,7 +475,7 @@
         }
 
         // Arrow to whoever it supplies, bowed into a gentle upward arc. Every arrow is the same thin line.
-        const width = 2.5, head = 2.5;   // line width, and arrowhead scale
+        const width = 1.9, head = 1.9;   // line width, and arrowhead scale
         const [bx0, by0] = screen(t.to.xy);
         const dx = bx0 - x, dy = by0 - y, len = Math.hypot(dx, dy) || 1, ux = dx / len, uy = dy / len;
         const gap = t.to === restaurant ? 12 : 11;
@@ -646,7 +648,11 @@
         tl.set(cam, { at: i });
       }
       if (t.say && !t.joinSay) {   // swap the caption
-        const el = stage.appendChild(Object.assign(document.createElement('p'), { className: 'caption' }));
+        // join: added to the caption that's showing, in the same paragraph, instead of replacing it
+        if (t.join) caption.append(' ');
+        const el = t.join
+          ? caption.appendChild(Object.assign(document.createElement('span'), { style: 'visibility: hidden' }))
+          : stage.appendChild(Object.assign(document.createElement('p'), { className: 'caption' }));
         // Its words, then (in the same paragraph) the words of the stops that follow with joinSay. Each stop's
         // name in them is wrapped so it can turn blue when that stop comes onto the map.
         for (let j = i; j < stops.length && (j === i || stops[j].joinSay); j++) {
@@ -670,11 +676,14 @@
             more.append(after.join(t.name));
           }
         }
-        tl.to(caption, { autoAlpha: 0, duration: 0.3 }, '<');
-        // The arrows from the stops before fade away with the old caption, so they don't run under the new one
-        stops.slice(0, i).forEach((u) => tl.to(u.state, { out: 1, duration: 0.3 }, '<'));
-        fadeIn(el, '<0.3');
-        caption = el;
+        if (t.join) tl.fromTo(el, { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.4 }, '>');
+        else {
+          tl.to(caption, { autoAlpha: 0, duration: 0.3 }, '<');
+          // The arrows from the stops before fade away with the old caption, so they don't run under the new one
+          stops.slice(0, i).forEach((u) => tl.to(u.state, { out: 1, duration: 0.3 }, '<'));
+          fadeIn(el, '<0.3');
+          caption = el;
+        }
       }
       // Names appear at full strength straight away (only the ingredients fade in)
       if (t === s) {   // a new supplier: it comes forward and the previous one fades back to grey

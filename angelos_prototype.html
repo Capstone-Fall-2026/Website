@@ -80,7 +80,8 @@
 
   /* The plate list, like an order slip */
   .receipt {
-    position: absolute; top: 24px; right: var(--pad); bottom: 24px; width: calc(min(21rem, 32vw) + 40px);
+    position: absolute; top: 24px; right: calc(var(--pad) + 3rem);   /* clear of the side tabs */
+    bottom: 24px; width: calc(min(21rem, 32vw) + 40px);
     overflow: hidden;
     display: flex; flex-direction: column; justify-content: flex-start; font-size: 15px; line-height: 1.3;
     /* A solid panel of page colour, so the map never shows through the list (same soft edge as the captions) */
@@ -341,7 +342,7 @@
       t.line = t.arrow.append('path').attr('class', 'line');
       // Arrowhead: two thin lines (non-scaling-stroke keeps them thin when the head is scaled up)
       t.start = t.arrow.append('circle').attr('class', 'start').attr('r', 4.5);   // open dot at the start, on top of the line's end
-      t.head = t.arrow.append('path').attr('d', 'M-5 -3 L0 0 L-5 3').attr('vector-effect', 'non-scaling-stroke').style('stroke-width', 2);
+      t.head = t.arrow.append('path').attr('d', 'M-5 -3 L0 0 L-5 3').attr('vector-effect', 'non-scaling-stroke').style('stroke-width', 1.7);
       if (t.area) {   // dotted line: a mask draws on over it, since the dots already use the dash pattern
         const id = 'reveal-' + Math.random().toString(36).slice(2);
         t.mask = svg.append('mask').attr('id', id).attr('maskUnits', 'userSpaceOnUse')
@@ -477,7 +478,7 @@
         }
 
         // Arrow to whoever it supplies, bowed into a gentle upward arc. Every arrow is the same thin line.
-        const width = 2.5, head = 2.5;   // line width, and arrowhead scale
+        const width = 1.9, head = 1.9;   // line width, and arrowhead scale
         const [bx0, by0] = screen(t.to.xy);
         const dx = bx0 - x, dy = by0 - y, len = Math.hypot(dx, dy) || 1, ux = dx / len, uy = dy / len;
         const gap = t.to === restaurant ? 12 : 11;

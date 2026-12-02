@@ -41,21 +41,26 @@
 
   // ============ LOOK ============
   const ink = '#14191c';
+  const blue = '#2626ee', page = '#fffaee';   // the supplier lines and dots; the page colour inside the open dots
   const outline = { coast: { opacity: 0.4 }, borders: { opacity: 0.22 } };   // map lines, faint
-  const lineWidth = 2, dotRadius = 3.5;
-  const lineOpacity = outline.coast.opacity;   // the supplier lines are the same colour as the coastline behind them
-  // Staggered: the lines set off one after another, spread over this share of the animation (0 = all at once).
-  // Each one then takes the rest of the time to draw in, so the last one lands exactly as the animation ends.
-  const stagger = 0.6;
-  // The order they set off in: shuffled (the same way every time), so it doesn't go restaurant by restaurant
-  const order = trails.map((_, i) => i);
-  for (let i = order.length - 1, seed = 7; i > 0; i--) {
-    seed = (seed * 9301 + 49297) % 233280;
-    const j = Math.floor(seed / 233280 * (i + 1));
-    [order[i], order[j]] = [order[j], order[i]];
-  }
-  const startAt = [];
-  order.forEach((t, k) => { startAt[t] = order.length > 1 ? stagger * k / (order.length - 1) : 0; });
+  const lineWidth = 2, dotRadius = 4.5;   // the dots are open, the same as the ones the arrows start from on the other maps
+  const lineOpacity = outline.coast.opacity;   // the supplier lines are as faint as the coastline behind them
+  const dotColour = d3.interpolateRgb(page, blue)(lineOpacity);   // the dots look just as faint, but are solid, so the ones stacked on Providence don't add up
+  const random = (seed) => () => { seed = (seed * 9301 + 49297) % 233280; return seed / 233280; };
+  // Timing: the lines set off one after another in a shuffled order, with uneven pauses in between, and each is
+  // drawn at its own pace. The last one lands exactly as the animation ends.
+  const timing = (() => {
+    const rnd = random(7), order = trails.map((_, i) => i);
+    for (let i = order.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [order[i], order[j]] = [order[j], order[i]]; }
+    const times = [];
+    let at = 0;
+    order.forEach((t, k) => {
+      if (k) at += 0.35 + 1.3 * rnd() + (k % 4 === 0 ? 0.9 : 0);   // a longer pause now and then
+      times[t] = { start: at, length: 2.6 + 3.4 * rnd() };
+    });
+    const end = Math.max(...times.map((t) => t.start + t.length));
+    return times.map((t) => ({ start: t.start / end, length: t.length / end }));
+  })();
 
   window.OpeningMap = function (svgElement) {
     const svg = d3.select(svgElement);
@@ -67,7 +72,8 @@
     function show(p) {
       if (p !== undefined) progress = p;
       drawn.forEach(({ path, len, from, to }, i) => {
-        const p = clamp01((progress - startAt[i]) / (1 - stagger));   // this line's own progress, 0 to 1
+        const t = clamp01((progress - timing[i].start) / timing[i].length);
+        const p = t * t * (3 - 2 * t);   // this line's own progress, 0 to 1: eases off and slows at the end, like a hand
         path.attr('stroke-dashoffset', len * (1 - p)).style('opacity', p > 0 ? 1 : 0);
         if (from) from.attr('r', dotRadius * clamp01(p / 0.06));            // over the first bit of the line
         to.attr('r', dotRadius * clamp01((p - 0.94) / 0.06));               // over the last bit
@@ -90,11 +96,13 @@
       mapLines(NE_HIRES.borders, outline.borders);
       mapLines(NE_HIRES.coast, outline.coast);
 
-      // Each trail: a straight line ending at its restaurant. One from off screen starts right at the edge of
+      // Each trail: a gently bowed line ending at its restaurant. One from off screen starts right at the edge of
       // the screen, the way it comes from, and draws in from there with the rest.
       const onScreen = (x, y) => x >= 0 && x <= W && y >= 0 && y <= H;
-      const dot = (x, y) => svg.append('circle').attr('cx', x).attr('cy', y).attr('r', dotRadius).attr('fill', ink);
-      drawn = trails.map((t) => {
+      const lines = svg.append('g'), dots = svg.append('g');   // the dots all sit on top of the lines, so no line runs through one
+      const dot = (x, y) => dots.append('circle').attr('cx', x).attr('cy', y).attr('r', dotRadius)
+        .attr('fill', page).attr('stroke', dotColour).attr('stroke-width', 2);
+      drawn = trails.map((t, i) => {
         let [x0, y0] = proj(t.from);
         const [x1, y1] = proj(t.to);
         const away = !onScreen(x0, y0);
@@ -103,8 +111,12 @@
           let r = 0; while (r < l && onScreen(x1 + dx / l * (r + 1), y1 + dy / l * (r + 1))) r += 1;
           x0 = x1 + dx / l * r; y0 = y1 + dy / l * r;
         }
-        const path = svg.append('path').attr('d', `M${x0},${y0} L${x1},${y1}`)   // a straight line
-          .attr('fill', 'none').attr('stroke', ink).attr('stroke-opacity', lineOpacity)
+        // Bowed gently to one side, each by its own amount (the same on every visit)
+        const rnd = random(101 + i * 37), l = Math.hypot(x1 - x0, y1 - y0);
+        const bow = (rnd() < 0.5 ? -1 : 1) * Math.min(60, l * (0.05 + 0.06 * rnd())), k = l ? 2 * bow / l : 0;
+        const cx = (x0 + x1) / 2 - (y1 - y0) * k, cy = (y0 + y1) / 2 + (x1 - x0) * k;
+        const path = lines.append('path').attr('d', `M${x0},${y0} Q${cx},${cy} ${x1},${y1}`)
+          .attr('fill', 'none').attr('stroke', blue).attr('stroke-opacity', lineOpacity)
           .attr('stroke-width', lineWidth).attr('stroke-linecap', 'round');
         const total = path.node().getTotalLength();
         path.attr('stroke-dasharray', `${total} ${total}`);

@@ -29,7 +29,7 @@
     --body-leading: 1.6;
     /* Big title on the opening image ("Every bit you take was grown somewhere.?") */
     --hero-font: var(--title-font);
-    --hero-size: clamp(2.5rem, 7vw, 6rem);
+    --hero-size: clamp(2.75rem, 7.7vw, 6.6rem);
     /* Restaurant headings ("Angelo's", "Geoff's"...) */
     --heading-font: var(--title-font);
     --heading-size: clamp(1.6rem, 3vw, 2.6rem);
@@ -80,6 +80,12 @@
   @font-face { font-family: "HelveticaLight"; src: local("HelveticaNeue-Light"), local("Helvetica Neue Light"); font-display: swap; }   /* Helvetica Neue Light, from the computer itself */
   * { box-sizing: border-box; }
   html { background: var(--bg); }
+  /* A faint paper grain over the whole page: one sheet on top of everything (see-through, and clicks pass through
+     it), so the maps, panels and captions all share it without any seams */
+  body::after {
+    content: ""; position: fixed; inset: 0; z-index: 10000; pointer-events: none;
+    background: url("images_cap/paper_grain.svg");
+  }
   body { margin: 0; font: var(--body-size)/var(--body-leading) var(--body-font), system-ui, sans-serif; color: var(--ink); }
 
   /* Lenis recommended CSS */
@@ -151,10 +157,10 @@
   }
   .hero-title span { display: block; max-width: 10ch; }
   .hero-subtitle {
-    margin: 1rem 0 0;
+    margin: 1.75rem 0 0;
     color: var(--ink);
-    font-family: var(--subtitle-font), system-ui;
-    font-size: clamp(1rem, 1.4vw, 1.35rem);
+    font-family: var(--body-font), system-ui; font-weight: 400;   /* Helvetica Light, not bolded by the h1 it sits in */
+    font-size: min(35px, 6.2vw);   /* 35px, smaller only on narrow screens so it still fits on one line */
     line-height: 1.2;
     white-space: nowrap;
   }
@@ -586,9 +592,9 @@
       const x = from.left - box.left + from.width * 0.15, y = from.bottom - box.top + 6;             // under "click"
       const ex = tabsEl.offsetLeft + Math.min(...tabs.map((t) => t.offsetLeft)) - 14 - box.left, ey = y - 34;   // beside the tabs
       const w = ex - x, p = (u, dy) => `${(x + w * u).toFixed(1)} ${(y + dy).toFixed(1)}`;
-      // Dips below the words, wavers a little like a pen line, then sweeps up to the tabs
-      line.setAttribute('d', `M${p(0, 0)} C${p(0.005, 36)} ${p(0.09, 62)} ${p(0.22, 60)} S${p(0.44, 40)} ${p(0.55, 49)} S${p(0.87, 24)} ${ex} ${ey}`);
-      const a = Math.atan2(-34 - 24, w * 0.13), at = (turn, len) => `${(ex - Math.cos(a + turn) * len).toFixed(1)} ${(ey - Math.sin(a + turn) * len).toFixed(1)}`;
+      // One smooth curve: dips below the words, then sweeps up to the tabs
+      line.setAttribute('d', `M${p(0, 0)} C${p(0.06, 78)} ${p(0.6, 78)} ${ex} ${ey}`);
+      const a = Math.atan2(-34 - 78, w * 0.4), at = (turn, len) => `${(ex - Math.cos(a + turn) * len).toFixed(1)} ${(ey - Math.sin(a + turn) * len).toFixed(1)}`;
       tip.setAttribute('d', `M${at(0.5, 19)} Q${at(0.2, 9)} ${ex} ${ey} Q${at(-0.35, 8)} ${at(-0.62, 16)}`);   // two uneven strokes
     };
     new ResizeObserver(drawNextArrow).observe(nextUp);
@@ -649,7 +655,7 @@
 
   // --- Intro sequence: the Angelo's map plays, then the panels slide up over it ---
   const pad = () => Math.min(72, Math.max(24, innerWidth * 0.05));   // same as --pad
-  const sync = (self) => { ready = self.progress === 1; tabsEl.classList.toggle('ready', ready); };
+  const sync = () => { ready = tl.time() >= tl.labels.mapIn; tabsEl.classList.toggle('ready', ready); };
 
   // The map's story, driven from here: { p } goes 0 to 1 as you scroll, and is sent into the map's frame
   const mapFrame = document.getElementById('map-frame');
@@ -670,20 +676,24 @@
     scrollTrigger: {
       // Scroll length: about 65% of a screen per step, worked out once the whole sequence is built
       trigger: '.stage', start: 'top top', end: () => `+=${tl.duration() * 65}%`,
-      pin: true, scrub: 1, invalidateOnRefresh: true,
-      onUpdate: sync, onRefresh: sync   // tabs appear once the intro finishes
-    }
+      pin: true, scrub: 1, invalidateOnRefresh: true
+    },
+    onUpdate: () => sync()   // the tabs come in with Angelo's map
   });
 
   tl
     // First the opening map's lines all draw in together as you scroll, while the question stays put
     .to(lines, { p: 1, duration: LINES, ease: 'power1.inOut', onUpdate: () => openingMap.show(lines.p) }, 0)
-    .fromTo('.hero-title', { yPercent: 0, autoAlpha: 1 }, { yPercent: -180, autoAlpha: 0, duration: 1 }, OPEN)
-    .fromTo('.scroll-hint', { autoAlpha: 1 }, { autoAlpha: 0, duration: 0.3 }, OPEN)
+    // Then the title and names scroll up off the screen; two thirds of the way through, the map fades and moves up after them
+    .set('#map-frame', { autoAlpha: 0 }, OPEN)   // so Angelo's map isn't uncovered as the opening map leaves
+    .fromTo('.hero-title', { y: 0 }, { y: () => -innerHeight, duration: 1 }, OPEN)
+    .fromTo('#opening-map', { y: 0, autoAlpha: 1 }, { y: () => -innerHeight / 2, autoAlpha: 0, duration: 2 / 3 }, OPEN + 2 / 3)
+    // The little arrow moves to a quarter of the way down the page and stays there, fading at the same rate as the map
+    .fromTo('.scroll-hint', { y: 0 }, { y: () => -(innerHeight * 0.75 - 25), duration: 2 / 3 }, OPEN)   // 25 = its middle's height off the bottom
+    .fromTo('.scroll-hint', { autoAlpha: 1 }, { autoAlpha: 0, duration: 2 / 3, immediateRender: false }, OPEN + 2 / 3)
     // Four-restaurants beat comes right after the opening title
-    .set('#opening-map', { autoAlpha: 0 }, OPEN + 0.4)
-    .set('#map-frame', { autoAlpha: 0 }, OPEN + 0.4)
-    .fromTo('.interlude', { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.8 }, OPEN + 0.4)
+    .set('.hero-title', { autoAlpha: 0 }, OPEN + 1)
+    .fromTo('.interlude', { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.5 }, OPEN + 1.15)   // once the map is nearly gone
     .fromTo('.interlude p', { autoAlpha: 0, y: 24 }, { autoAlpha: 1, y: 0, duration: 0.6 }, '>-0.1')
     .to({}, { duration: 1.4 })
     .to('.interlude', { autoAlpha: 0, duration: 0.8 }, '>')
@@ -693,6 +703,7 @@
     .set('#opening-map', { autoAlpha: 0 })   // hidden behind the dish, so Angelo's map is underneath it
     .to({}, { duration: 1.4 })
     .to('.dish-intro', { autoAlpha: 0, duration: 0.8 }, '>')
+    .addLabel('mapIn')   // the side tabs come in here too
     .set('#map-frame', { autoAlpha: 1 })
     // The map's story plays through as the dish fades away
     .to(map, { p: 1, duration: MAP_LENGTH, onUpdate: sendMap }, '<0.3')
