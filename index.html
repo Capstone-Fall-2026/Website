@@ -284,6 +284,14 @@
     --iw: 768; --ih: 804; --cx: 384; --cy: 402; --bw: 768; --bh: 804; --rot: 0deg;
     --clip: ellipse(50% 50% at 50% 50%);
   }
+  /* F&L's and La Gran Parada: a bit smaller than the others, with stronger colour */
+  .tab.tab-icon[aria-label="F&L's"], .tab.tab-icon[aria-label="La Gran Parada"] { --h: 5rem; }
+  .tab-icon[aria-label="F&L's"] img, .tab-icon[aria-label="La Gran Parada"] img { filter: saturate(1.6) contrast(1.1); }
+  /* chanman_tab_icon: chanman_drawing cropped to the plate's blue rim, and clipped to its oval */
+  .tab-icon[aria-label="Chanman"] {
+    --iw: 800; --ih: 824; --cx: 400; --cy: 412; --bw: 800; --bh: 824; --rot: 0deg;
+    --clip: ellipse(50% 50% at 50% 50%);
+  }
   .tab-icon[aria-label="La Gran Parada"] {
     --iw: 1600; --ih: 1500; --cx: 800; --cy: 750; --bw: 1600; --bh: 1500; --rot: 0deg;
     --clip: polygon(39% 3%, 99% 39%, 69% 100%, 3% 66%);
@@ -365,7 +373,7 @@
       <div class="spacer"></div>
     </div>
   </article>
-  <article data-tab="Chanman">
+  <article data-tab="Chanman" data-tab-icon="images_cap/chanman_tab_icon.jpg">
     <div class="head">
       <h2><span class="short-name">Chanman</span><span class="full-name">Chanman Asian Kitchen</span></h2>
       <p class="dish-name">Beef Delicate Soup</p>
