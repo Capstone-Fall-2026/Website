@@ -84,8 +84,8 @@
       const W = innerWidth, H = innerHeight;
       svg.selectAll('*').remove();
       svg.attr('viewBox', `0 0 ${W} ${H}`);
-      // Rhode Island fills the right half of the screen, clear of the question in the bottom left
-      const proj = d3.geoMercator().fitExtent([[W * 0.46, H * 0.05], [W * 0.95, H * 0.95]],
+      // Rhode Island fills the right half of the screen, clear of the question in the bottom left, a touch above the middle
+      const proj = d3.geoMercator().fitExtent([[W * 0.46, H * 0.01], [W * 0.95, H * 0.91]],
         { type: 'MultiPoint', coordinates: [[-71.9, 41.15], [-71.1, 42.02]] });
       const mapLines = (lines, style) => svg.append('path').attr('d', lines.map((l) => {
         let d = '';

@@ -300,7 +300,7 @@
     left: calc(var(--h) * (var(--bw) / 2 - var(--cx)) / var(--bh)); top: calc(var(--h) * (var(--bh) / 2 - var(--cy)) / var(--bh));
     transform-origin: calc(var(--h) * var(--cx) / var(--bh)) calc(var(--h) * var(--cy) / var(--bh));
     transform: rotate(var(--rot));
-    opacity: .35; transition: opacity .3s;   /* a quarter visible unless its panel is current */
+    opacity: .315; transition: opacity .3s;   /* a quarter visible unless its panel is current */
   }
   .tab-icon[aria-current="true"] img { opacity: 1; }
   /* meatball_icon (a 635×1000 copy of meatball_jpeg): the plate leans ~5° left, turned upright and clipped to its oval */
@@ -334,6 +334,8 @@
     border: 0; background: none; cursor: pointer;
   }
   .jump svg { width: 13px; height: 24px; overflow: visible; fill: none; stroke: var(--p2); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; transition: transform .2s; }
+  .jump { opacity: 0; visibility: hidden; transition: opacity .4s, visibility .4s; }   /* they come in with Angelo's map, along with the tabs */
+  .jump.ready { opacity: 1; visibility: visible; }
   .jump-top { top: .75rem; }
   .jump-bottom { bottom: .75rem; }
   .jump-top:hover svg { transform: translateY(-3px); }
@@ -672,7 +674,8 @@
 
   // --- Intro sequence: the Angelo's map plays, then the panels slide up over it ---
   const pad = () => Math.min(72, Math.max(24, innerWidth * 0.05));   // same as --pad
-  const sync = () => { ready = tl.time() >= tl.labels.mapIn; tabsEl.classList.toggle('ready', ready); };
+  const jumps = document.querySelectorAll(".jump");   // the corner arrows
+  const sync = () => { ready = tl.time() >= tl.labels.mapIn; tabsEl.classList.toggle('ready', ready); jumps.forEach((b) => b.classList.toggle("ready", ready)); };
 
   // The map's story, driven from here: { p } goes 0 to 1 as you scroll, and is sent into the map's frame
   const mapFrame = document.getElementById('map-frame');
