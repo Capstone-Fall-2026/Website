@@ -135,6 +135,13 @@
     z-index: 3;
   }
   .hero-title span { display: block; max-width: 10ch; }
+  .hero-subtitle {
+    margin: 1rem 0 0;
+    color: var(--ink);
+    font-family: var(--subtitle-font), system-ui;
+    font-size: clamp(1rem, 1.4vw, 1.35rem);
+    line-height: 1.2;
+  }
   /* After the opening title: Angelo's dish with its title, before Angelo's map */
   .dish-intro {
     display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.5rem;
@@ -332,7 +339,10 @@
   </div>
   <!-- Once Angelo's map has played: the map fades away and these words come up, before the panels -->
   <div class="hero interlude"><p>We talked to four restaurants across Providence to see if we could trace where the food we love actually comes from. Here’s what we found out…</p></div>
-  <h1 class="hero-title"><span>Every bite you take<br>was grown somewhere.</span></h1>
+  <h1 class="hero-title">
+    <span>Every bite you take<br>was grown somewhere.</span>
+    <span class="hero-subtitle">Maya Kelly &amp; Romilly Thomson</span>
+  </h1>
   <div class="col main"></div>
   <div class="side"></div>
 </section>
@@ -413,7 +423,7 @@
       <div class="article">
         <p>“We strive for honesty in how we serve our customers. This has been our approach for a long time, going back ten, twenty, even forty years to when my cousin first started,” said Albania who manages La Gran Parada.<sup>*</sup> Her cousin, Manuel Delgado, has owned the South Side staple for decades.</p>
         <img class="photo" decoding="async" src="images_cap/papacito_edited.avif" alt="A man in an apron standing behind a restaurant counter" loading="lazy">
-        <p>Manuel’s father started the restaurant in 1985, after working with his son working in an Irish restaurant in New York City. The family immigrated from the Dominican Republic in TK and moved to Providence TK years later. After just a few years, Manuel acquired La Gran Parada from his father and ever since, the restaurant has aimed to make authentic Dominican cuisine for everyone who walks through the door. “You place your trust in us, believing that we prepare food just as you would in your own home,” Albania said. At La Gran Parada, it is all about earning that trust.</p>
+        <p>Manuel’s father started the restaurant in 1985, after working with his son working in an Irish restaurant in New York City. The family immigrated from the Dominican Republic in 1975 and moved to Providence 10 years later. After just a few years, Manuel acquired La Gran Parada from his father and ever since, the restaurant has aimed to make authentic Dominican cuisine for everyone who walks through the door. “You place your trust in us, believing that we prepare food just as you would in your own home,” Albania said. At La Gran Parada, it is all about earning that trust.</p>
         <img class="photo" decoding="async" src="images_cap/gran_dish.JPG" alt="Arroz con Guandules served on a plate at La Gran Parada" loading="lazy">
         <p>Keeping their recipes authentic with fresh ingredients and qualified staff has not been easy amidst an ever-changing market. “People just don’t want to work anymore,” Albania said, emphasizing that working in a restaurant requires long hours, and often at times when people would rather be with their families.</p>
         <p>And while their customers remain loyal, costs continue to rise. Manuel and Albania refuse to let those prices impact their prices. “We might switch suppliers or adjust certain items, but we cannot increase prices because the people here simply cannot afford it. It is a constant challenge.”</p>

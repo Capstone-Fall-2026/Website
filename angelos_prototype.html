@@ -47,7 +47,7 @@
   .restaurant circle { fill: var(--ink); }
   .restaurant .name { fill: var(--ink2); }   /* the restaurant's name in blue */
   .supplier circle { fill: var(--p1); stroke: var(--c); stroke-width: 2.5; }
-  .supplier circle.dot-mark { fill: var(--c); stroke: none; }
+  .supplier circle.dot-mark { fill: var(--p1); stroke: var(--c); stroke-width: 2.5; }
   .distribution-dot { fill: var(--ink); pointer-events: none; }
   .supplier rect { fill: var(--c); }
   .supplier ellipse { fill: var(--c); fill-opacity: .07; stroke: var(--c); stroke-opacity: .5; stroke-width: 1.5; stroke-dasharray: 1 6; stroke-linecap: round; }
@@ -173,8 +173,11 @@
       ] },
     { name: 'Stanislaus Tomatoes', place: 'Modesto, CA',   at: [-120.9800, 37.6200], side: 'right', farm: true,   // 624 Service Rd
       items: ['Tomatoes'] },
-    { name: "Graziano's",       place: 'Providence, RI', at: [-71.4211970, 41.8577090], side: 'right', labelSide: 'left',
-      items: ['Parmesan'] },
+    { name: "Graziano's",       place: 'Providence, RI', at: [-71.4211970, 41.8577090], side: 'right', labelSide: 'left', dot: true,
+      items: ['Parmesan'],
+      then: [
+        { name: 'Parmesan', place: 'sourced in the Parmigiano-Reggiano region of Italy', listOnly: true },
+      ] },
   ];
   const supplierOrder = [
     supplierList[6], supplierList[5], supplierList[0], supplierList[2],
@@ -203,6 +206,7 @@
     s.chain = [s, ...(s.then || [])];
     s.chain.forEach((t, i) => {
       t.owner = s;
+      if (t.listOnly) return;
       t.to = i ? s.chain[i - 1] : restaurant;
       t.xy = proj(t.at);
       // Which side the label goes on, so it doesn't cross its own arrow or Angelo's label (which is on the left):
@@ -231,8 +235,8 @@
     { caption: 'The wheat used to make the flour in Angelo’s bread comes from ADM/Maron Services Flour, grown “somewhere in the Midwest.”', stops: [duva.chain[2]] },
     { caption: 'This flour is used to make an Italian Par Bake loaf in Fantini Bakery, a New England-based bakery founded in 1902 which makes the bread dough in house.', stops: [duva.chain[1]] },
     { caption: 'Fantini delivers the bread dough to Duva and Duva ships to Angelo’s.', stops: [duva.chain[0]] },
-    { caption: 'The hamburger, parsley, basil, potatoes, and oil for the dish come from local New England distributors. The Parmesan is purchased from Graziano’s in Providence.', stops: [qualityBeef.chain[0], delToro.chain[0], qualityFood.chain[0], graziano.chain[0]] },
-    { caption: 'Jamie has the personal contact information for each of these suppliers, a product of having sourced from them for generations.', stops: [qualityBeef.chain[0], delToro.chain[0], qualityFood.chain[0], graziano.chain[0]] },
+    { caption: 'The hamburger, parsley, basil, potatoes, and oil for the dish come from local New England distributors. Jamie has the personal contact information for each of these suppliers, a product of having sourced from them for generations.', stops: [qualityBeef.chain[0], delToro.chain[0], qualityFood.chain[0]] },
+    { caption: 'Parmesan is purchased from Graziano’s in Providence and sourced in the Parmigiano-Reggiano region of Italy.', stops: [graziano.chain[0]] },
     { caption: 'The remainder of the ingredients, including breadcrumbs, eggs, onions, and some spices come from national wholesalers Sysco and Restaurant Depot.', stops: [sysco.chain[0], restaurantDepot.chain[0]] },
     { caption: "Sysco, founded in 1969, is the world's largest food distributor, controlling roughly 15% of the US foodservice market.", stops: [], showDistributorLocations: true },
     { caption: 'Restaurant Depot, founded in 1996 has 169 locations nationwide.', stops: [] },
