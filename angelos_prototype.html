@@ -140,8 +140,8 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/topojson-client@3/dist/topojson-client.min.js"></script>
 <script src="data/ne_hires.js"></script>   <!-- detailed outlines around Rhode Island -->
-<script src="data/distributor_locations.js"></script>
 <script src="data/restaurant_depot_locations.js"></script>
+<script src="data/sysco_locations.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
 <script src="story_steps.js"></script>
@@ -244,7 +244,7 @@
     { caption: 'The hamburger, parsley, basil, potatoes, and oil for the dish come from local New England distributors. Jamie has the personal contact information for each of these suppliers, a product of having sourced from them for generations.', stops: [qualityBeef.chain[0], delToro.chain[0], qualityFood.chain[0]] },
     { caption: 'Parmesan is purchased from Graziano’s in Providence and sourced in the Parmigiano-Reggiano region of Italy.', stops: [graziano.chain[0]] },
     { caption: 'The remainder of the ingredients come from national wholesalers Sysco and Restaurant Depot. Sysco is the world’s largest food distributor, controlling roughly 15% of the US foodservice market with TK locations nationwide.', stops: [sysco.chain[0], restaurantDepot.chain[0]], showDistributorLocations: true },
-    { caption: 'Restaurant Depot had TK locations nationwide at the beginning of this year. Because of their size, these distributors enable restaurants to access reliable ingredients, but independent distributors struggle to compete.', stops: [] },
+    { caption: 'Restaurant Depot had TK locations nationwide at the beginning of this year. Because of their size, these distributors enable restaurants to access reliable ingredients, but independent distributors struggle to compete.', stops: [], showRestaurantDepotLocations: true },
     { caption: 'In March 2026, Sysco announced plans to acquire Restaurant Depot… and control even more of the nation’s distribution. As Sysco and Restaurant Depot transform the restaurant industry, ingredient sourcing becomes increasingly challenging to trace.', highlight: 'Sysco announced plans to acquire Restaurant Depot', stops: [] },
   ];
   // ============ THE PLATE LIST ============
@@ -314,29 +314,38 @@
       return { g: l, x, anchor, name };
     };
 
-    if (!Array.isArray(window.DISTRIBUTOR_LOCATIONS)) throw new Error('Distributor locations failed to load');
-    const distributorDotState = { a: 0 };
-    if (!Array.isArray(window.RESTAURANT_DEPOT_LOCATION_ADDRESSES)) throw new Error('Restaurant Depot locations failed to load');
-    const restaurantDepotAddressSet = new Set(window.RESTAURANT_DEPOT_LOCATION_ADDRESSES);
-    if (restaurantDepotAddressSet.size !== window.RESTAURANT_DEPOT_LOCATION_ADDRESSES.length) {
-      throw new Error('Restaurant Depot locations contain duplicate addresses');
-    }
-    const restaurantDepotLocations = window.DISTRIBUTOR_LOCATIONS.filter(({ address }) => restaurantDepotAddressSet.has(address));
-    if (restaurantDepotLocations.length !== restaurantDepotAddressSet.size) {
-      const availableAddresses = new Set(window.DISTRIBUTOR_LOCATIONS.map(({ address }) => address));
-      const missingAddresses = [...restaurantDepotAddressSet].filter((address) => !availableAddresses.has(address));
-      throw new Error(`Could not find coordinates for Restaurant Depot addresses: ${missingAddresses.join('; ')}`);
-    }
-    const createLocationDots = (locations, radius, className) => locations.map(({ address, at }) => {
+    if (!Array.isArray(window.SYSCO_LOCATIONS)) throw new Error('Sysco locations failed to load');
+    if (!Array.isArray(window.RESTAURANT_DEPOT_LOCATIONS)) throw new Error('Restaurant Depot locations failed to load');
+    const syscoDotState = { a: 0 };
+    const restaurantDepotDotState = { a: 0 };
+    const validateLocations = (locations, name) => {
+      const addresses = locations.map(({ address }) => address);
+      if (addresses.some((address) => typeof address !== 'string' || !address.trim())) {
+        throw new Error(`${name} locations contain an invalid address`);
+      }
+      if (new Set(addresses).size !== addresses.length) {
+        throw new Error(`${name} locations contain duplicate addresses`);
+      }
+    };
+    validateLocations(window.SYSCO_LOCATIONS, 'Sysco');
+    validateLocations(window.RESTAURANT_DEPOT_LOCATIONS, 'Restaurant Depot');
+    const outsideProjection = [];
+    const createLocationDots = (locations, radius, className) => locations.flatMap(({ address, at, state }) => {
       const xy = proj(at);
+      if (!xy && state === 'GU') {
+        outsideProjection.push(address);
+        return [];
+      }
       if (!xy) throw new Error(`Could not project distributor address: ${address}`);
       const el = svg.append('circle').attr('class', `distribution-dot ${className}`).attr('r', radius)
         .attr('aria-hidden', 'true').style('opacity', 0);
-      return { xy, el };
+      return [{ xy, el }];
     });
-    // Sysco's dots only: Restaurant Depot's addresses are left out
-    const syscoLocations = window.DISTRIBUTOR_LOCATIONS.filter(({ address }) => !restaurantDepotAddressSet.has(address));
-    const distributorDots = createLocationDots(syscoLocations, 2.4, 'sysco-dot');
+    const syscoDots = createLocationDots(window.SYSCO_LOCATIONS, 2.4, 'sysco-dot');
+    const restaurantDepotDots = createLocationDots(window.RESTAURANT_DEPOT_LOCATIONS, 2.4, 'restaurant-depot-dot');
+    if (outsideProjection.length) {
+      console.warn(`Locations outside the map projection are not shown: ${outsideProjection.join('; ')}`);
+    }
 
     stops.forEach((t) => {   // arrows first, so every stop sits on top of them
       t.arrow = svg.append('g').attr('class', 'arrow' + (t.area ? ' uncertain' : ''));
@@ -451,9 +460,13 @@
       const screen = ([x, y]) => [x * k + tx, y * k + ty];
       placePhotos(screen);
       paintMap(k, tx, ty);
-      distributorDots.forEach(({ xy, el }) => {
+      syscoDots.forEach(({ xy, el }) => {
         const [x, y] = screen(xy);
-        el.attr('cx', x).attr('cy', y).style('opacity', distributorDotState.a);
+        el.attr('cx', x).attr('cy', y).style('opacity', syscoDotState.a);
+      });
+      restaurantDepotDots.forEach(({ xy, el }) => {
+        const [x, y] = screen(xy);
+        el.attr('cx', x).attr('cy', y).style('opacity', restaurantDepotDotState.a);
       });
       // From far out the local stops sit on top of each other, so their labels fade away
       const localLabels = gsap.utils.clamp(0, 1, (300 - w) / 150);
@@ -547,7 +560,11 @@
       fadeIn(nextCaption, at + 0.3);
       caption = nextCaption;
       tl.to(cam, { at: i, duration: 0.7, ease: 'power1.inOut' }, at);
-      if (beat.showDistributorLocations) tl.to(distributorDotState, { a: 1, duration: 0.4 }, at);
+      if (beat.showDistributorLocations) tl.to(syscoDotState, { a: 1, duration: 0.4 }, at);
+      if (beat.showRestaurantDepotLocations) {
+        tl.to(syscoDotState, { a: 0.1, duration: 0.4 }, at);
+        tl.to(restaurantDepotDotState, { a: 0.7, duration: 0.4 }, at);
+      }
 
       activeStops.forEach((t) => tl.to(t.state, { cur: 0, duration: 0.2 }, at));
       const nextOwners = [...new Set(beat.stops.map((t) => t.owner))];
