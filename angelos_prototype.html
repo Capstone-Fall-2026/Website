@@ -78,6 +78,9 @@
     font-size: clamp(22px, 1.9vw, 28px);   /* body font, same as Chanman's captions */
   }
 
+  .caption-highlight { color: var(--ink2); }
+  .stage.distributor-view .caption.distributor-caption { width: var(--distributor-caption-width); }
+
   /* The plate list, like an order slip */
   .receipt {
     position: absolute; top: 24px; right: calc(var(--pad) + 3rem);   /* clear of the side tabs */
@@ -114,6 +117,7 @@
   @media (max-width: 760px) {
     .receipt { top: auto; right: var(--pad); bottom: 24px; width: auto; height: 46vh; justify-content: flex-start; font-size: 13px; }
     .caption { display: block; width: min(30rem, calc(100vw - 2 * var(--pad))); font-size: 15px; }
+    .stage.distributor-view .receipt { height: 36vh; }
   }
   .loading { position: absolute; inset: 0; display: grid; place-items: center; color: var(--muted); }
 </style>
@@ -124,7 +128,7 @@
   <div class="stage">
     <svg id="map" aria-label="Map of ingredient suppliers and distributor locations"></svg>
     <img class="photo" id="stanislaus-photo" src="images_cap/stanislaus_tomato.jpg" alt="Three men from Stanislaus Food Products with a crate of tomatoes in a tomato field">
-    <p class="caption" id="intro">For Jamie, the fourth generation of her family to own Angelo’s, “continuing the legacy is about trying to keep feeding people with local ingredients at an affordable cost.”</p>
+    <p class="caption" id="intro">Jamie is the fourth generation of her family to own Angelo’s. The food at Angelo’s is cucina povera, which means peasant food. “It’s from the earth,” Jamie said. </p>
     <div class="receipt" id="receipt">
       <h2>Meatballs &amp; French Fries</h2>
       <div id="rows"></div>
@@ -239,12 +243,9 @@
     { caption: 'Fantini delivers the bread dough to Duva and Duva ships to Angelo’s.', stops: [duva.chain[0]] },
     { caption: 'The hamburger, parsley, basil, potatoes, and oil for the dish come from local New England distributors. Jamie has the personal contact information for each of these suppliers, a product of having sourced from them for generations.', stops: [qualityBeef.chain[0], delToro.chain[0], qualityFood.chain[0]] },
     { caption: 'Parmesan is purchased from Graziano’s in Providence and sourced in the Parmigiano-Reggiano region of Italy.', stops: [graziano.chain[0]] },
-    { caption: 'The remainder of the ingredients, including breadcrumbs, eggs, onions, and some spices come from national wholesalers Sysco and Restaurant Depot.', stops: [sysco.chain[0], restaurantDepot.chain[0]] },
-    { caption: "Sysco, founded in 1969, is the world’s largest food distributor, controlling roughly 15% of the US foodservice market.", stops: [], showDistributorLocations: true },
-    { caption: 'Restaurant Depot, founded in 1996 has 169 locations nationwide.', stops: [] },
-    { caption: 'Because of their size, these distributors enable restaurants to access reliable ingredients, but independent distributors struggle to compete.', stops: [] },
-    { caption: 'In March 2026, Sysco announced plans to acquire Restaurant Depot… and control even more of the nation’s distribution.', stops: [] },
-    { caption: 'As Sysco and Restaurant Depot transform the restaurant industry, ingredient sourcing becomes increasingly challenging to trace.', stops: [] },
+    { caption: 'The remainder of the ingredients come from national wholesalers Sysco and Restaurant Depot. Sysco is the world’s largest food distributor, controlling roughly 15% of the US foodservice market with TK locations nationwide.', stops: [sysco.chain[0], restaurantDepot.chain[0]], showDistributorLocations: true },
+    { caption: 'Restaurant Depot had TK locations nationwide at the beginning of this year. Because of their size, these distributors enable restaurants to access reliable ingredients, but independent distributors struggle to compete.', stops: [] },
+    { caption: 'In March 2026, Sysco announced plans to acquire Restaurant Depot… and control even more of the nation’s distribution. As Sysco and Restaurant Depot transform the restaurant industry, ingredient sourcing becomes increasingly challenging to trace.', highlight: 'Sysco announced plans to acquire Restaurant Depot', stops: [] },
   ];
   // ============ THE PLATE LIST ============
   const rowsEl = document.getElementById('rows');
@@ -400,22 +401,28 @@
 
     const receipt = document.getElementById('receipt');
     let W, H, zooms, closeUp;
-    const fit = ([[x0, y0], [x1, y1]]) => {   // [centre x, centre y, visible width] that fits a box in the free space
+    const fit = ([[x0, y0], [x1, y1]], beatIndex) => {   // [centre x, centre y, visible width] that fits a box in the free space
       const r = receipt.getBoundingClientRect(), side = innerWidth > 760;
       const wide = x1 - x0 > 500;   // the whole country needs less room for labels than the close-up
-      // T leaves room above for the captions (as tall as the longest one), as on the Frank & Laurie's map
-      const capB = Math.max(0, ...[...document.querySelectorAll('.caption')].map((el) => el.getBoundingClientRect().bottom));
+      const caption = document.querySelectorAll('.caption')[beatIndex];
+      if (!caption) throw new Error(`Missing caption for map beat ${beatIndex}`);
+      const capB = caption.getBoundingClientRect().bottom;
       const L = wide ? 60 : 170, T = Math.max(130, capB + 50), R = side ? r.left - (wide ? 40 : 170) : W - 40, B = side ? H - (wide ? 150 : 200) : r.top - 30;
       const k = Math.min((R - L) / (x1 - x0), (B - T) / (y1 - y0));
       return [(x0 + x1) / 2 - ((L + R) / 2 - W / 2) / k, (y0 + y1) / 2 - ((T + B) / 2 - H / 2) / k, W / k];
     };
     function layout() {
       W = innerWidth; H = innerHeight; dpr = devicePixelRatio || 1;
+      const pad = Math.min(72, Math.max(24, W * 0.05));
+      const captionWidth = innerWidth > 760
+        ? Math.min(W * 0.68, receipt.getBoundingClientRect().left - pad - 24)
+        : W - 2 * pad;
+      stage.style.setProperty('--distributor-caption-width', `${Math.max(0, captionWidth)}px`);
       canvas.width = W * dpr; canvas.height = H * dpr;
       svg.attr('viewBox', `0 0 ${W} ${H}`);
-      const views = frames.map(fit);
+      const views = frames.map((frame, i) => fit(frame, i));
       zooms = views.slice(1).map((v, i) => d3.interpolateZoom(views[i], v));
-      closeUp = Math.max(...closeFrames.map((f) => fit(f)[2]));
+      closeUp = Math.max(...closeFrames.map((f) => fit(f, 0)[2]));
     }
     const cam = { at: 0 };   // which frame we're on; fractions glide between them
     const photoStops = [];   // [photo, the stop it sits by], filled in as the story is built
@@ -433,6 +440,11 @@
 
     // ============ RENDER ============
     function render() {
+      const distributorView = cam.at >= 7;
+      if (stage.classList.contains('distributor-view') !== distributorView) {
+        stage.classList.toggle('distributor-view', distributorView);
+        layout();
+      }
       const i = Math.min(Math.floor(cam.at), zooms.length - 1);
       const [cx, cy, w] = zooms[i](cam.at - i), k = W / w;
       const tx = W / 2 - k * cx, ty = H / 2 - k * cy;
@@ -517,8 +529,20 @@
       const i = offset + 1, at = i * beatDuration;
       const nextCaption = stage.appendChild(Object.assign(document.createElement('p'), {
         className: 'caption',
-        textContent: beat.caption,
       }));
+      if (i >= 7) nextCaption.classList.add('distributor-caption');
+      if (beat.highlight) {
+        const highlightAt = beat.caption.indexOf(beat.highlight);
+        if (highlightAt < 0) throw new Error(`Caption highlight not found in beat ${i}`);
+        nextCaption.append(document.createTextNode(beat.caption.slice(0, highlightAt)));
+        nextCaption.appendChild(Object.assign(document.createElement('span'), {
+          className: 'caption-highlight',
+          textContent: beat.highlight,
+        }));
+        nextCaption.append(document.createTextNode(beat.caption.slice(highlightAt + beat.highlight.length)));
+      } else {
+        nextCaption.textContent = beat.caption;
+      }
       tl.to(caption, { autoAlpha: 0, duration: 0.3 }, at);
       fadeIn(nextCaption, at + 0.3);
       caption = nextCaption;
