@@ -141,6 +141,7 @@
     font-family: var(--subtitle-font), system-ui;
     font-size: clamp(1rem, 1.4vw, 1.35rem);
     line-height: 1.2;
+    white-space: nowrap;
   }
   /* After the opening title: Angelo's dish with its title, before Angelo's map */
   .dish-intro {
@@ -155,7 +156,7 @@
     display: block; max-width: 100%; height: min(68vh, 44rem); aspect-ratio: 4 / 3; object-fit: cover;
     border-radius: var(--photo-radius); filter: saturate(1.01) contrast(1.08) brightness(1.04);
   }
-  /* Between Angelo's map and the panels: the map fades to a plain page and these words come up in the middle */
+  /* Between the opening title and the dish: these words come up in the middle */
   .interlude {
     display: flex; align-items: center; justify-content: center; padding: var(--pad);
     background: var(--p1); visibility: hidden;
@@ -325,12 +326,13 @@
   <!-- The first thing you see: every trail from every restaurant at once, under the question. It fades away
        as you start scrolling, uncovering the Angelo's map underneath. -->
   <svg class="hero" id="opening-map" role="img" aria-label="Map of Rhode Island with lines from farms, fishermen and suppliers near and far, all coming in to restaurants in Providence"></svg>
-  <!-- After the opening title: Angelo's dish's title comes up, then fades to show Angelo's map -->
+  <!-- The project subtitle comes up right after the opening title, before Angelo's dish -->
+  <div class="hero interlude"><p>We talked to four restaurants across Providence to see if we could trace where the food we love actually comes from. Here’s what we found out…</p></div>
+  <!-- After the subtitle: Angelo's dish's title comes up, then fades to show Angelo's map -->
   <div class="hero dish-intro">
     <h2>Here’s the story of one restaurant’s meatballs and fries</h2>
+    <img src="images_cap/web/juliana1.jpg" alt="Jamie holding a plate of Angelo’s meatballs and French fries" loading="eager">
   </div>
-  <!-- Once Angelo's map has played: the map fades away and these words come up, before the panels -->
-  <div class="hero interlude"><p>We talked to four restaurants across Providence to see if we could trace where the food we love actually comes from. Here’s what we found out…</p></div>
   <h1 class="hero-title">
     <span>Every bite you take<br>was grown somewhere.</span>
     <span class="hero-subtitle">Maya Kelly &amp; Romilly Thomson</span>
@@ -619,19 +621,23 @@
     // First the opening map's lines all draw in together as you scroll, while the question stays put
     .to(lines, { p: 1, duration: LINES, ease: 'power1.inOut', onUpdate: () => openingMap.show(lines.p) }, 0)
     .fromTo('.hero-title', { yPercent: 0, autoAlpha: 1 }, { yPercent: -180, autoAlpha: 0, duration: 1 }, OPEN)
+    // Four-restaurants beat comes right after the opening title
+    .set('#opening-map', { autoAlpha: 0 }, OPEN + 0.4)
+    .set('#map-frame', { autoAlpha: 0 }, OPEN + 0.4)
+    .fromTo('.interlude', { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.8 }, OPEN + 0.4)
+    .fromTo('.interlude p', { autoAlpha: 0, y: 24 }, { autoAlpha: 1, y: 0, duration: 0.6 }, '>-0.1')
+    .to({}, { duration: 1.4 })
+    .to('.interlude', { autoAlpha: 0, duration: 0.8 }, '>')
     // Angelo's dish and its title come up over the opening map, hold, then fade to show Angelo's map
-    .fromTo('.dish-intro', { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.8 }, OPEN + 0.4)
+    .fromTo('.dish-intro', { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.8 }, '>')
     .fromTo('.dish-intro h2', { autoAlpha: 0, y: 24 }, { autoAlpha: 1, y: 0, duration: 0.6 }, '<0.3')
     .set('#opening-map', { autoAlpha: 0 })   // hidden behind the dish, so Angelo's map is underneath it
     .to({}, { duration: 1.4 })
     .to('.dish-intro', { autoAlpha: 0, duration: 0.8 }, '>')
+    .set('#map-frame', { autoAlpha: 1 })
     // The map's story plays through as the dish fades away
     .to(map, { p: 1, duration: MAP_LENGTH, onUpdate: sendMap }, '<0.3')
-    // The map fades away to a plain page, the words come up in the middle and hold long enough to read
-    .fromTo('.interlude', { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.8 }, '>')
-    .fromTo('.interlude p', { autoAlpha: 0, y: 24 }, { autoAlpha: 1, y: 0, duration: 0.6 }, '>-0.1')
-    .to({}, { duration: 1.4 })
-    // Then the first panel slides up over the words, and the others follow.
+    // Then the first panel slides up from the bottom, and the others follow.
     .fromTo('.main', { yPercent: 100 }, { yPercent: 0, duration: 1 }, '>')
     .fromTo('.side .col', { yPercent: 100 }, { yPercent: 0, duration: 1, stagger: 0.12 }, '<0.15')
     .to({}, { duration: 0.6 })   // hold so all the panels are readable side by side
