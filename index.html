@@ -21,7 +21,7 @@
        Each role gets a font and a size; most roles point at one of the three base fonts, so changing a base
        font changes every role that uses it. clamp(min, preferred, max) sizes grow with the window. */
     --body-font: "HelveticaLight", "Helvetica Neue", Helvetica, Arial;   /* was "LightSans" (Limkin) */
-    --title-font: "TitleFlare";
+    --title-font: "TitleSans";   /* was "TitleFlare" */
     --subtitle-font: "TitleSans";
 
     /* Everyday text: panel paragraphs, the text beside the portrait, anything without its own style */
@@ -195,7 +195,6 @@
   .panel-head .full-name { display: inline; }
   .panel-head .short-name { display: none; }
   .panel-head .dish-name, .main .dish-name { margin: -.5rem 0 1rem; font: var(--intro-title-size)/1.1 var(--subtitle-font), system-ui; color: var(--ink2); }
-  .panel-head .dish-name.body-font { font-family: var(--body-font), system-ui; }
   .panel-head .dish-name { display: block; }   /* the first panel's (.main) is shown by the intro once it has grown to full screen */
   .panel-head .dish-name ~ * .portrait, .panel-head .dish-name ~ .portrait { height: calc(82vh - 3.5rem); }   /* room for the dish's name above */
   /* In the scrolling panels the portrait takes whatever height is left under the names, so a dish name that
@@ -440,7 +439,7 @@
   <article data-tab="F&L's" data-tab-icon="images_cap/fl_tab_icon.png">
     <div class="head">
       <h2>Frank &amp; Laurie's</h2>
-      <p class="dish-name body-font">Marinated Tomatoes with Green Crab Chili Crisp</p>
+      <p class="dish-name">Marinated Tomatoes with Green Crab Chili Crisp</p>
       <img class="portrait" decoding="async" src="images_cap/web/IMG_2597.jpg" alt="Eric, the chef at Frank &amp; Laurie's, holding the marinated tomatoes" style="object-position: 45% 35%;">
       <!-- Shown beside the portrait once this panel has slid in (not in the narrow strip) -->
       <p class="head-note">Frank &amp; Laurie’s ethos is simple: good ingredients, locally sourced. The upscale new-American diner opened in 2024 with a mission to highlight quality, seasonal ingredients and to feed their community.</p>
