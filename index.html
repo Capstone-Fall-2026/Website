@@ -135,6 +135,8 @@
   }
   .story p { margin: 0 0 1em; }
   .story p:last-child { margin-bottom: 0; }
+  .angelos-story { visibility: hidden; background: var(--p1); z-index: 4; overflow: hidden; }
+  .angelos-story .article { padding-bottom: 10vh; }
 
   /* ---------- Stage: pinned while the intro plays ---------- */
   .stage {
@@ -217,31 +219,13 @@
   .panel-head .full-name { display: inline; }
   .panel-head .short-name { display: none; }
   .panel-head .dish-name, .main .dish-name { margin: -.5rem 0 1rem; font: var(--intro-title-size)/1.1 var(--subtitle-font), system-ui; color: var(--ink2); }
-  .panel-head .dish-name { display: block; }   /* the first panel's (.main) is shown by the intro once it has grown to full screen */
+  .panel-head .dish-name { display: block; }
   .panel-head .dish-name ~ * .portrait, .panel-head .dish-name ~ .portrait { height: calc(82vh - 3.5rem); }   /* room for the dish's name above */
   /* In the scrolling panels the portrait takes whatever height is left under the names, so a dish name that
      wraps onto two lines (Frank & Laurie's) shrinks the photo instead of pushing its rounded bottom off screen */
   .panel-head .content { height: calc(100vh - var(--pad) - 1.5rem); display: flex; flex-direction: column; }
   .panel-head .content > .portrait, .panel-head .content > .pair { flex: 1 1 0; min-height: 0; height: auto; }
   .panel-head .pair .portrait { height: 100%; }
-  /* Text beside the portrait: only in the first panel once it's full screen (the intro fades it in).
-     The portrait goes to the middle of the page (.content), so this starts just past it. */
-  .head-text {
-    position: absolute; top: var(--pad); bottom: var(--pad);
-    left: calc(50vw + clamp(1.5rem, 3vw, 3rem)); right: var(--pad-r); display: flex; flex-direction: column; justify-content: flex-start;   /* top lined up with the photo's (the script sets top) */
-    visibility: hidden;
-  }
-  .head-text h3 {
-    font-family: var(--intro-title-font), "Times New Roman", serif; font-size: var(--intro-title-size);
-    line-height: 1.1; margin: 0 0 1rem;
-  }
-  .head-text p { margin: 0 0 1em; }
-  .main .head-text .head-note {
-    display: block; margin: 0;
-    font: clamp(22px, 1.9vw, 28px)/1.45 var(--body-font), system-ui, sans-serif; color: var(--ink);
-  }
-  .panel .head-text { display: none; }   /* never inside the scrolling panels */
-
   /* ---------- After the pin releases, all panels scroll here one after another ---------- */
   .reading { min-height: 100vh; background: var(--p1); }
   .panel { position: relative; background: var(--p1); padding: 0 var(--pad-r) 20vh var(--pad); }
@@ -378,6 +362,22 @@
     <h2>Here’s the story of one restaurant’s meatballs and fries</h2>
     <img src="images_cap/web/juliana1.jpg" alt="Jamie holding a plate of Angelo’s meatballs and French fries" loading="eager">
   </div>
+  <div class="hero angelos-story">
+    <article class="article">
+      <p>For over a century, Angelo’s Civita Farnese Restaurant has been a staple in Rhode Island’s Federal Hill. Founded in 1924, the restaurant sits on Atwells Avenue, in the heart of the state’s little Italy. Four generations ago, Angelo Mastrodicasa immigrated from Farnese, 125 miles northwest of Rome. He brought the recipes and traditions of his home with him and founded Angelo’s with the intention of bringing that warmth to Providence.</p>
+      <p>When the Great Depression hit, Angelo realized that the people in his neighborhood were going hungry. In a culinary choice that was unheard of at the time, he decided to add french fries on the side of his meatballs dish to fill people up and to give them extra starch. The Meatballs &amp; Fries dish “has been a staple ever since,” explained Jamie, the current owner of Angelo’s. She held the dish out to us while we stood in the restaurant’s main dining area, surrounded by pictures of the family who came before her.</p>
+      <img class="photo" decoding="async" src="images_cap/web/angelos_meatballs_fries.png" alt="Angelo’s meatballs and French fries, served with bread" loading="lazy">
+      <p>Four generations after Angelo, Jamie Antignano, Angelo’s great-granddaughter, continues to fulfill her great-grandfather’s legacy. Keeping food affordable with warm hospitality and high standards of service is “the history that the restaurant is built on,” she said.</p>
+      <p>In 1954, Angelo’s four daughters took over their father’s restaurant. With the aim to keep Angelo’s rooted in the same mission it had always been, many of the menu items sold during Angelo’s time stayed when his daughters took over… and have remained the same for decades.</p>
+      <img class="photo" decoding="async" src="images_cap/Ang_women.avif" alt="A woman in a white uniform stands behind the counter at Angelo’s" loading="lazy">
+      <p>A part of this mission is preparing those recipes with fresh, local ingredients. When the restaurant was founded, Angelo’s was one of few restaurants on the Hill. The neighborhood used to be filled with push carts with fruits and vegetables where the restaurant would buy its produce. “It was like what you see in the movies,” Jamie said. She proudly described that through the 70s, Angelos got all of its ingredients from nearby. There was a fish market, a farmers market, and specialized shops where her family could barter for ingredients.</p>
+      <img class="photo" decoding="async" src="images_cap/old_ang.avif" alt="Historic photograph of people inside Angelo’s restaurant" loading="lazy">
+      <p>But when chains started coming into the city, things started to change. “Businesses started booming, so it changed the dynamic, especially of sourcing ingredients. They couldn’t keep up sourcing locally. The demand was too high for the supply they had.”</p>
+      <p>Though sourcing has changed, Jamie refuses to sacrifice tradition and quality. “This was the working men’s restaurant where you could ring your family and still get really fresh local ingredients and really great hospitality but for a price you could afford. And that’s why the restaurant survived so long.”</p>
+      <p>For over 100 years, each generation has overcome their own obstacles from the Great Depression to the mafia and the recession and the pandemic. Throughout it all, Angelo’s has never strayed from its family mission to prepare authentic Italian cuisine in a restaurant where everyone feels welcome. “Everybody, everything in here, is family,” Jamie said.</p>
+      <p>We walked out full, warm, and with a whole lot more family.</p>
+    </article>
+  </div>
   <h1 class="hero-title">
     <span>Every bite you take<br>was grown somewhere.</span>
     <span class="hero-subtitle">Maya Kelly &amp; Romilly Thomson</span>
@@ -402,26 +402,8 @@
       <h2>Angelo’s</h2>
       <p class="dish-name">Meatballs &amp; French Fries</p>
       <img class="portrait" decoding="async" src="images_cap/web/juliana1.jpg" alt="Juliana" style="object-position: 55% 35%;">
-      <!-- Shown to the right of the portrait once this panel has grown to full screen -->
-      <div class="head-text">
-        <p class="head-note">The food at Angelo’s is <em>cucina povera</em>, which means peasant food. “It’s from the earth,” Jamie said. The restaurant’s menu was largely influenced by the Great Depression, including its Meatballs &amp; Fries, which has been on the menu since the 1920s. Angelo himself realized that people needed more starch to fill them up, and “it’s been a staple ever since.”</p>
-      </div>
     </div>
     <div class="body">
-      <div class="article">
-        <p>For over a century, Angelo’s Civita Farnese Restaurant has been a staple in Rhode Island’s Federal Hill. Founded in 1924, the restaurant sits on Atwells Avenue, in the heart of the state’s little Italy. Four generations ago, Angelo Mastrodicasa immigrated from Farnese, 125 miles northwest of Rome. He brought the recipes and traditions of his home with him and founded Angelo’s with the intention of bringing that warmth to Providence.</p>
-        <p>When the Great Depression hit, Angelo realized that the people in his neighborhood were going hungry. In a culinary choice that was unheard of at the time, he decided to add french fries on the side of his meatballs dish to fill people up and to give them extra starch. The Meatballs &amp; Fries dish “has been a staple ever since,” explained Jamie, the current owner of Angelo’s. She held the dish out to us while we stood in the restaurant’s main dining area, surrounded by pictures of the family who came before her.</p>
-        <img class="photo" decoding="async" src="images_cap/web/angelos_meatballs_fries.png" alt="Angelo’s meatballs and French fries, served with bread" loading="lazy">
-        <p>Four generations after Angelo, Jamie Antignano, Angelo’s great-granddaughter, continues to fulfill her great-grandfather’s legacy. Keeping food affordable with warm hospitality and high standards of service is “the history that the restaurant is built on,” she said.</p>
-        <p>In 1954, Angelo’s four daughters took over their father’s restaurant. With the aim to keep Angelo’s rooted in the same mission it had always been, many of the menu items sold during Angelo’s time stayed when his daughters took over… and have remained the same for decades.</p>
-        <img class="photo" decoding="async" src="images_cap/Ang_women.avif" alt="A woman in a white uniform stands behind the counter at Angelo’s" loading="lazy">
-        <p>A part of this mission is preparing those recipes with fresh, local ingredients. When the restaurant was founded, Angelo’s was one of few restaurants on the Hill. The neighborhood used to be filled with push carts with fruits and vegetables where the restaurant would buy its produce. “It was like what you see in the movies,” Jamie said. She proudly described that through the 70s, Angelos got all of its ingredients from nearby. There was a fish market, a farmers market, and specialized shops where her family could barter for ingredients.</p>
-        <img class="photo" decoding="async" src="images_cap/old_ang.avif" alt="Historic photograph of people inside Angelo’s restaurant" loading="lazy">
-        <p>But when chains started coming into the city, things started to change. “Businesses started booming, so it changed the dynamic, especially of sourcing ingredients. They couldn’t keep up sourcing locally. The demand was too high for the supply they had.”</p>
-        <p>Though sourcing has changed, Jamie refuses to sacrifice tradition and quality. “This was the working men’s restaurant where you could ring your family and still get really fresh local ingredients and really great hospitality but for a price you could afford. And that’s why the restaurant survived so long.”</p>
-        <p>For over 100 years, each generation has overcome their own obstacles from the Great Depression to the mafia and the recession and the pandemic. Throughout it all, Angelo’s has never strayed from its family mission to prepare authentic Italian cuisine in a restaurant where everyone feels welcome. “Everybody, everything in here, is family,” Jamie said.</p>
-        <p>We walked out full, warm, and with a whole lot more family.</p>
-      </div>
       <div class="next-up">
         <p><span>Keep scrolling</span> to see the next restaurant</p>
         <p>Or <span>click on a dish</span> to find out more</p>
@@ -592,12 +574,12 @@
   // transforms), and again whenever the head changes size (the first panel's dish name appearing, a resize). ---
   const topWithin = (el, box) => { let y = 0; while (el && el !== box) { y += el.offsetTop; el = el.offsetParent; } return y; };
   // (document-wide, so the copies that slide in during a wipe line up too and the text doesn't jump when they land)
-  const alignNotes = () => [main, ...document.querySelectorAll('.panel-head')].forEach((h) => {
-    const img = h.querySelector('.portrait'), note = h.querySelector(h === main ? '.head-text' : '.head-note');
+  const alignNotes = () => document.querySelectorAll('.panel-head').forEach((h) => {
+    const img = h.querySelector('.portrait'), note = h.querySelector('.head-note');
     if (img && note && note.offsetParent) note.style.top = topWithin(img, note.offsetParent) + 'px';
   });
   const notesWatch = new ResizeObserver(alignNotes);
-  [main, ...reading.querySelectorAll('.panel-head')].forEach((h) => h.querySelectorAll('.content, .portrait').forEach((el) => notesWatch.observe(el)));
+  reading.querySelectorAll('.panel-head').forEach((h) => h.querySelectorAll('.content, .portrait').forEach((el) => notesWatch.observe(el)));
   document.fonts.ready.then(() => { alignNotes(); ScrollTrigger.refresh(); });
 
   // --- A hand-drawn arrow from "click" to the tabs, at the end of the first restaurant's story only ---
@@ -622,7 +604,7 @@
   }
 
   // --- Photos in the written stories fade in as they come on screen (and stay once shown) ---
-  const storyPhotos = [...reading.querySelectorAll('.article .photo')];
+  const storyPhotos = [...reading.querySelectorAll('.article .photo'), ...document.querySelectorAll('.angelos-story .photo')];
   storyPhotos.forEach((img) => img.addEventListener('load', () => ScrollTrigger.refresh(), { once: true }));
   if (!reduceMotion && 'IntersectionObserver' in window) {
     const seen = new IntersectionObserver((entries) => entries.forEach((e) => {
@@ -672,8 +654,7 @@
   }
   tabs[0].setAttribute('aria-current', 'true');
 
-  // --- Intro sequence: the Angelo's map plays, then the panels slide up over it ---
-  const pad = () => Math.min(72, Math.max(24, innerWidth * 0.05));   // same as --pad
+  // --- Intro sequence: Angelo's map and story play, then the four panels slide up ---
   const jumps = document.querySelectorAll(".jump");   // the corner arrows
   const sync = () => { ready = tl.time() >= tl.labels.mapIn; tabsEl.classList.toggle('ready', ready); jumps.forEach((b) => b.classList.toggle("ready", ready)); };
 
@@ -727,21 +708,38 @@
     .set('#map-frame', { autoAlpha: 1 })
     // The map's story plays through as the dish fades away
     .to(map, { p: 1, duration: MAP_LENGTH, onUpdate: sendMap }, '<0.3')
-    // Then the first panel slides up from the bottom, and the others follow.
-    .fromTo('.main', { yPercent: 100 }, { yPercent: 0, duration: 1 }, '>')
+    // Scroll from Angelo's map into the full story, then into the restaurant panels.
+    .to('#map-frame', { yPercent: -100, duration: 1, ease: 'none' }, '>')
+    .fromTo('.angelos-story', { autoAlpha: 1, yPercent: 100 }, { autoAlpha: 1, yPercent: 0, duration: 1, ease: 'none' }, '<')
+    .to('.angelos-story .article', {
+      id: 'angelos-story-scroll',
+      y: () => Math.min(0, innerHeight - document.querySelector('.angelos-story .article').scrollHeight),
+      duration: 1,
+      ease: 'none'
+    }, '>')
+    .to('.angelos-story', { yPercent: -100, duration: 1, ease: 'none' }, '>')
+    .fromTo('.main', { yPercent: 100 }, { yPercent: 0, duration: 1 }, '<')
     .fromTo('.side .col', { yPercent: 100 }, { yPercent: 0, duration: 1, stagger: 0.12 }, '<0.15')
-    .to({}, { duration: 0.6 })   // hold so all the panels are readable side by side
-    // Step 2: the others are pushed off to the right, the first grows to full screen
-    .to('.side', { xPercent: 100, duration: 1 }, '>')
-    .to('.main', { width: '100%', paddingLeft: pad, paddingTop: pad, paddingRight: () => pad() + 48, duration: 1 }, '<')
-    // The dish's name makes room for itself as the panel grows (hidden while all the panels are up)...
-    .set('.main .dish-name', { display: 'block', autoAlpha: 0 }, '<')
-    .set('.main .portrait', { height: 'calc(82vh - 3.5rem)' }, '<')
-    // ...and fades in once the panel has slid all the way across
-    .fromTo('.main .dish-name', { autoAlpha: 0, y: 12 }, { autoAlpha: 1, y: 0, duration: 0.5 }, '<1')   // 1 = how long the panel takes to grow
-    // Step 3: the text beside the portrait fades up, then holds long enough to read
-    .fromTo('.main .head-text', { autoAlpha: 0, y: 24 }, { autoAlpha: 1, y: 0, duration: 0.6 }, '>')
-    .to({}, { duration: 0.6 });
+    .set('.angelos-story', { autoAlpha: 0 }, '>')
+    .to({}, { duration: 0.6 });   // hold so all the panels are readable side by side
+
+  const angelosStoryArticle = document.querySelector('.angelos-story .article');
+  const angelosStoryTween = tl.getById('angelos-story-scroll');
+  function fitAngelosStory() {
+    const travel = Math.max(0, angelosStoryArticle.scrollHeight - innerHeight);
+    const duration = Math.max(0.5, travel / (innerHeight * 0.65));
+    if (Math.abs(angelosStoryTween.duration() - duration) > 0.01) {
+      const oldEnd = angelosStoryTween.endTime();
+      const durationChange = duration - angelosStoryTween.duration();
+      angelosStoryTween.duration(duration);
+      tl.shiftChildren(durationChange, false, oldEnd);
+      ScrollTrigger.refresh();
+    }
+  }
+  fitAngelosStory();
+  addEventListener('resize', fitAngelosStory);
+  angelosStoryArticle.querySelectorAll('img').forEach((img) => img.addEventListener('load', fitAngelosStory, { once: true }));
+  document.fonts.ready.then(fitAngelosStory);
 
   // --- Dishes: the photo settles in, then each set of callouts plays in turn: its title (if any) fades up,
   // each label fades up together with its arrow, and the set fades away before the next one ---
