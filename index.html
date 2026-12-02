@@ -325,6 +325,21 @@
     --clip: polygon(39% 3%, 99% 39%, 69% 100%, 3% 66%);
   }
 
+  /* ---------- Small arrows in the right corners: jump to the top or bottom of the page ---------- */
+  .jump {
+    --size: 2.5rem;   /* the clickable area; the arrow itself is smaller */
+    position: fixed; right: 1.85rem; z-index: 30;   /* centred over the side tabs */
+    width: var(--size); height: var(--size); padding: 0;
+    display: grid; place-items: center;
+    border: 0; background: none; cursor: pointer;
+  }
+  .jump svg { width: 13px; height: 24px; overflow: visible; fill: none; stroke: var(--p2); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; transition: transform .2s; }
+  .jump-top { top: .75rem; }
+  .jump-bottom { bottom: .75rem; }
+  .jump-top:hover svg { transform: translateY(-3px); }
+  .jump-bottom:hover svg { transform: translateY(3px); }
+  .jump:focus-visible { outline: 2px solid var(--p2); outline-offset: -2px; }
+
   /* ---------- Dish: photo stays put while each label and its arrow fade in on scroll ---------- */
   .dish { position: relative; height: 600vh; width: calc(100vw - var(--pad) - var(--pad-r)); }
   .dish-pin { position: sticky; top: 0; height: 100vh; display: grid; place-items: center; }
@@ -373,6 +388,8 @@
 <section class="reading" id="reading"></section>
 
 <nav class="tabs" id="tabs" aria-label="Panels"></nav>
+<button class="jump jump-top" type="button" aria-label="Go to the top of the page"><svg viewBox="0 0 16 30" aria-hidden="true"><path d="M8 28.5V2M1.5 8.5L8 2L14.5 8.5"/></svg></button>
+<button class="jump jump-bottom" type="button" aria-label="Go to the bottom of the page"><svg viewBox="0 0 16 30" aria-hidden="true"><path d="M8 1.5V28M1.5 21.5L8 28L14.5 21.5"/></svg></button>
 
 <!-- WRITE YOUR PANELS HERE, ONCE. .head shows in the strip and at the top of each panel;
      .body is what scrolls underneath. Panels follow one another in this order.
@@ -823,6 +840,14 @@
     if (!ready) return;   // clicking the current tab scrolls back to the start of its panel
     lenis.scrollTo(panelStart(i), { immediate: reduceMotion, duration: 1.2 + 0.25 * Math.abs(i - current) });
   }
+
+  // --- The corner arrows: scroll to the very top or bottom of the page ---
+  const jump = (to) => lenis.scrollTo(to, { immediate: reduceMotion, duration: 2 });
+  document.querySelector('.jump-top').addEventListener('click', () => jump(0));
+  // (the bottom: where the last words are, a little above the bottom of the screen, not the blank space after them)
+  const lastWords = [...panels[n - 1].querySelectorAll('p')].pop(), lastPanel = panels[n - 1];
+  const wordsEnd = () => lenis.limit - (lastPanel.getBoundingClientRect().bottom - lastWords.getBoundingClientRect().bottom) + innerHeight * 0.2;
+  document.querySelector('.jump-bottom').addEventListener('click', () => jump(Math.min(lenis.limit, wordsEnd())));
 </script>
 </body>
 </html>
