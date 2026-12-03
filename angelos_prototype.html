@@ -79,6 +79,7 @@
   }
 
   .caption-highlight { color: var(--ink2); }
+  .caption-link { color: inherit; text-decoration: underline; text-decoration-thickness: 0.07em; text-underline-offset: 0.12em; cursor: pointer; }
   /* Keep the width stable before the distributor camera class changes. */
   .caption.distributor-caption { width: var(--distributor-caption-width); }
 
@@ -244,9 +245,9 @@
     { caption: 'Fantini delivers the bread dough to Duva and Duva ships to Angelo’s.', highlight: 'Duva', stops: [duva.chain[0]] },
     { caption: 'The hamburger, parsley, basil, potatoes, and oil for the dish come from local New England distributors. Jamie has the personal contact information for each of these suppliers, a product of having sourced from them for generations.', highlight: 'local New England distributors', stops: [qualityBeef.chain[0], delToro.chain[0], qualityFood.chain[0]] },
     { caption: 'Parmesan is purchased from Graziano’s in Providence and sourced in the Parmigiano-Reggiano region of Italy.', highlight: 'Graziano’s', stops: [graziano.chain[0]] },
-    { caption: 'The remainder of the ingredients come from national wholesalers Sysco and Restaurant Depot. Sysco is the world’s largest food distributor, controlling roughly 15% of the US foodservice market with TK locations nationwide.', highlight: 'Sysco and Restaurant Depot', stops: [sysco.chain[0], restaurantDepot.chain[0]], showDistributorLocations: true },
-    { caption: 'Restaurant Depot had TK locations nationwide at the beginning of this year. Because of their size, these distributors enable restaurants to access reliable ingredients, but independent distributors struggle to compete.', stops: [], showRestaurantDepotLocations: true },
-    { caption: 'In March 2026, Sysco announced plans to acquire Restaurant Depot… and control even more of the nation’s distribution. As Sysco and Restaurant Depot transform the restaurant industry, ingredient sourcing becomes increasingly challenging to trace.', highlight: 'Sysco announced plans to acquire Restaurant Depot', stops: [] },
+    { caption: 'The remainder of the ingredients come from national wholesalers Sysco and Restaurant Depot. Sysco is the world’s largest food distributor, controlling roughly 15% of the US foodservice market with 164 locations nationwide.', highlight: 'Sysco', highlightOccurrence: 2, link: { text: '164 locations', href: 'https://www.sysco.com/contact/our-locations' }, stops: [sysco.chain[0], restaurantDepot.chain[0]], showDistributorLocations: true },
+    { caption: 'Restaurant Depot has 171 locations nationwide. Because of their size, these distributors enable restaurants to access reliable ingredients, but independent distributors struggle to compete.', highlight: 'Restaurant Depot', stops: [], showRestaurantDepotLocations: true },
+    { caption: 'In March 2026, Sysco announced plans to acquire Restaurant Depot… and control even more of the nation’s distribution. As Sysco and Restaurant Depot transform the restaurant industry, ingredient sourcing becomes increasingly challenging to trace.', highlight: 'Sysco announced plans to acquire Restaurant Depot', stops: [], showAllDistributorLocations: true },
   ];
   // ============ THE PLATE LIST ============
   const rowsEl = document.getElementById('rows');
@@ -538,25 +539,50 @@
 
     let activeStops = [], activeOwners = [], activeItems = [];
     let shownPhoto = null;
-    const setCaptionContent = (element, text, highlight) => {
-      if (!highlight) {
+    const setCaptionContent = (element, text, highlight, highlightOccurrence = 1, link) => {
+      if (!highlight && !link) {
         element.textContent = text;
         return;
       }
-      const parts = text.split(highlight);
-      if (parts.length === 1) throw new Error(`Caption highlight not found: ${highlight}`);
-      element.replaceChildren();
-      parts.forEach((part, index) => {
-        if (index) {
-          element.appendChild(Object.assign(document.createElement('span'), {
-            className: 'caption-highlight',
-            textContent: highlight,
-          }));
+      const ranges = [];
+      if (highlight) {
+        let highlightStart = -1;
+        let searchFrom = 0;
+        for (let occurrence = 1; occurrence <= highlightOccurrence; occurrence++) {
+          highlightStart = text.indexOf(highlight, searchFrom);
+          if (highlightStart === -1) throw new Error(`Caption highlight occurrence ${highlightOccurrence} not found: ${highlight}`);
+          searchFrom = highlightStart + highlight.length;
         }
-        if (part) element.appendChild(document.createTextNode(part));
+        ranges.push({ start: highlightStart, end: highlightStart + highlight.length, text: highlight, type: 'highlight' });
+      }
+      if (link) {
+        const linkStart = text.indexOf(link.text);
+        if (linkStart === -1) throw new Error(`Caption link text not found: ${link.text}`);
+        ranges.push({ start: linkStart, end: linkStart + link.text.length, text: link.text, type: 'link' });
+      }
+      ranges.sort((a, b) => a.start - b.start);
+      for (let i = 1; i < ranges.length; i++) {
+        if (ranges[i].start < ranges[i - 1].end) throw new Error('Caption highlight and link text cannot overlap');
+      }
+      element.replaceChildren();
+      let cursor = 0;
+      ranges.forEach((range) => {
+        if (range.start > cursor) element.appendChild(document.createTextNode(text.slice(cursor, range.start)));
+        const token = document.createElement(range.type === 'link' ? 'a' : 'span');
+        token.className = range.type === 'link' ? 'caption-link' : 'caption-highlight';
+        token.textContent = range.text;
+        if (range.type === 'link') {
+          token.href = link.href;
+          token.target = '_top';
+        }
+        element.appendChild(token);
+        cursor = range.end;
       });
+      if (cursor < text.length) {
+        element.appendChild(document.createTextNode(text.slice(cursor)));
+      }
     };
-    setCaptionContent(caption, caption.textContent, beats[0].highlight);
+    setCaptionContent(caption, caption.textContent, beats[0].highlight, beats[0].highlightOccurrence, beats[0].link);
     const rests = [tl.duration() - 0.02];
     let beatAt = tl.duration();
 
@@ -566,17 +592,21 @@
         className: 'caption',
       }));
       if (i >= 7) nextCaption.classList.add('distributor-caption');
-      setCaptionContent(nextCaption, beat.caption, beat.highlight);
+      setCaptionContent(nextCaption, beat.caption, beat.highlight, beat.highlightOccurrence, beat.link);
       tl.to(caption, { autoAlpha: 0, duration: 0.3 }, at);
       fadeIn(nextCaption, at + 0.3);
       caption = nextCaption;
       const cameraDuration = beat.stops.some((t) => !t.local) ||
-        beat.showDistributorLocations || beat.showRestaurantDepotLocations ? 1.4 : 1;
+        beat.showDistributorLocations || beat.showRestaurantDepotLocations || beat.showAllDistributorLocations ? 1.4 : 1;
       tl.to(cam, { at: i, duration: cameraDuration, ease: 'power1.inOut' }, at);
       const revealAt = at + Math.max(cameraDuration, 0.6);
       if (beat.showDistributorLocations) tl.to(syscoDotState, { a: 1, duration: 0.4 }, revealAt);
       if (beat.showRestaurantDepotLocations) {
         tl.to(syscoDotState, { a: 0.1, duration: 0.4 }, revealAt);
+        tl.to(restaurantDepotDotState, { a: 0.7, duration: 0.4 }, revealAt);
+      }
+      if (beat.showAllDistributorLocations) {
+        tl.to(syscoDotState, { a: 0.7, duration: 0.4 }, revealAt);
         tl.to(restaurantDepotDotState, { a: 0.7, duration: 0.4 }, revealAt);
       }
 
@@ -617,7 +647,7 @@
         tl.to(rowsEl, { scrollTop: () => rowsEl.scrollHeight, duration: 0.4, ease: 'power1.inOut' }, revealAt);
         actionEnd = Math.max(actionEnd, revealAt + 0.4);
       }
-      if (beat.showDistributorLocations || beat.showRestaurantDepotLocations) actionEnd = Math.max(actionEnd, revealAt + 0.4);
+      if (beat.showDistributorLocations || beat.showRestaurantDepotLocations || beat.showAllDistributorLocations) actionEnd = Math.max(actionEnd, revealAt + 0.4);
       if (shownPhoto) tl.to(shownPhoto, { autoAlpha: 0, duration: 0.3 }, at);
       shownPhoto = null;
       if (beat.photo) {
@@ -633,7 +663,7 @@
 
     tl.to({}, { duration: 1.2 });
     rests[rests.length - 1] = tl.duration();
-    const step = StorySteps(tl, rests);   // scrolling picks the beat; its transition plays by itself (story_steps.js)
+    const step = StorySteps(tl, rests);   // scroll progress scrubs each beat's transitions (story_steps.js)
 
     // Scroll length: how much scrolling each step takes (lower = quicker). scrub: how long the map takes to catch up.
     const scrollLength = 100 + tl.duration() * 30;
@@ -644,6 +674,18 @@
       addEventListener('message', (e) => {
         if (e.data && typeof e.data.mapProgress === 'number') step(e.data.mapProgress);
       });
+      addEventListener('wheel', (e) => parent.postMessage({ mapWheel: e.deltaY }, '*'), { passive: true });
+      let touchY = null;
+      addEventListener('touchstart', (e) => {
+        touchY = e.touches.length === 1 ? e.touches[0].clientY : null;
+      }, { passive: true });
+      addEventListener('touchmove', (e) => {
+        if (touchY === null || e.touches.length !== 1) return;
+        const nextY = e.touches[0].clientY;
+        parent.postMessage({ mapWheel: touchY - nextY }, '*');
+        touchY = nextY;
+      }, { passive: true });
+      addEventListener('touchend', () => { touchY = null; }, { passive: true });
       parent.postMessage({ mapReady: true, length: scrollLength }, '*');
     } else {
       ScrollTrigger.create({ trigger: '.scroller', start: 'top top', end: 'bottom bottom', onUpdate: (self) => step(self.progress), onRefresh: (self) => step(self.progress) });

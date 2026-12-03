@@ -518,7 +518,7 @@
 
     tl.to({}, { duration: 1.2 });
     rests[rests.length - 1] = tl.duration();
-    const step = StorySteps(tl, rests);   // scrolling picks the beat; its transition plays by itself (story_steps.js)
+    const step = StorySteps(tl, rests);   // scroll progress scrubs each beat's transitions (story_steps.js)
 
     // Scroll length: how much scrolling each step takes (lower = quicker). scrub: how long the map takes to catch up.
     const scrollLength = 100 + tl.duration() * 30;   // in vh

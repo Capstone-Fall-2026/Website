@@ -143,9 +143,9 @@
     position: relative; height: 100vh; overflow: hidden;
     background: var(--p1);
   }
-  /* The Angelo's map, shown first. It's a separate page (angelos_prototype.html) inside a frame; this page's
-     scroll drives its story, so the frame ignores the mouse and scrolling passes straight through to this page. */
+  /* The Angelo's map is interactive; its wheel events are relayed so this page's scroll still drives the story. */
   .hero { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; pointer-events: none; }
+  iframe.hero { pointer-events: auto; }
   /* The opening map (drawn by opening_map.js) sits on top of the Angelo's map until you start scrolling */
   #opening-map { display: block; background: var(--p1); }
   /* A small arrow at the bottom of the opening screen, pointing down the page (it leaves with the title) */
@@ -194,8 +194,8 @@
     min-width: 0; overflow: hidden; padding: 1rem;
     background: var(--p1); border-left: 1px solid rgba(76, 71, 58, 0.14);
   }
-  .main { position: absolute; top: 0; bottom: 0; left: 0; z-index: 1; }
-  .side { position: absolute; top: 0; bottom: 0; right: 0; z-index: 2; display: flex; }
+  .main { position: absolute; top: 0; bottom: 0; left: 0; z-index: 1; pointer-events: none; }
+  .side { position: absolute; top: 0; bottom: 0; right: 0; z-index: 2; display: flex; pointer-events: none; }
   .side .col { flex: 1 1 0; }
 
   /* Portrait in each panel's head. It's cropped to fill the box; object-position picks the point
@@ -681,8 +681,19 @@
   // The map's story, driven from here: { p } goes 0 to 1 as you scroll, and is sent into the map's frame
   const mapFrame = document.getElementById('map-frame');
   const map = { p: 0 };
+  let mapWheelTarget = null;
+  let mapWheelReset;
   const sendMap = () => mapFrame.contentWindow && mapFrame.contentWindow.postMessage({ mapProgress: map.p }, '*');
-  addEventListener('message', (e) => { if (e.data && e.data.mapReady) sendMap(); });
+  addEventListener('message', (e) => {
+    if (e.source !== mapFrame.contentWindow || !e.data) return;
+    if (e.data.mapReady) sendMap();
+    if (typeof e.data.mapWheel === 'number' && Number.isFinite(e.data.mapWheel)) {
+      mapWheelTarget = (mapWheelTarget ?? lenis.scroll) + e.data.mapWheel;
+      lenis.scrollTo(mapWheelTarget, { duration: 0.2, force: true });
+      clearTimeout(mapWheelReset);
+      mapWheelReset = setTimeout(() => { mapWheelTarget = null; }, 250);
+    }
+  });
   // The opening map (opening_map.js), drawn right here on the page: the question shows on its own, then as you
   // scroll, every line draws in together
   const openingMap = OpeningMap(document.getElementById('opening-map'));
@@ -698,7 +709,7 @@
     scrollTrigger: {
       // Scroll length: about 65% of a screen per step, worked out once the whole sequence is built
       trigger: '.stage', start: 'top top',       end: () => `+=${tl.duration() * SCROLL_VH_PER_TIMELINE_SECOND}%`,
-      pin: true, scrub: 1, invalidateOnRefresh: true
+      pin: true, scrub: 0.5, invalidateOnRefresh: true
     },
     onUpdate: () => sync()   // the tabs come in with Angelo's map
   });
