@@ -75,6 +75,7 @@
     box-shadow: 0 0 28px 20px var(--p1);
     font-size: clamp(22px, 1.9vw, 28px);   /* body font, same as Chanman's captions */
   }
+  .caption-highlight { color: var(--ink2); }
   .translation-note {
     position: absolute; bottom: var(--pad); left: var(--pad); margin: 0;
     color: var(--muted); font-size: 15px; pointer-events: none;
@@ -150,11 +151,11 @@
   const supplierList = [
     { name: 'America’s Fresh Produce', place: 'Providence, RI', at: [-71.4391190, 41.8005110], side: 'right',
       items: ['Vegetables', 'Sofrito (garlic, onion, celery)'], say: 'TK', arrowLane: -1 },
-    { name: 'Yell-O-Glow', place: 'Everett, MA', at: [-71.0537167, 42.3956940], side: 'right', dot: true,
+    { name: 'Yell-O-Glow', place: 'Everett, MA', at: [-71.0537167, 42.3956940], side: 'right',
       items: ['Rice'], say: 'TK' },
     { name: 'Génere Foods', place: 'Providence, RI', at: [-71.4391190, 41.8005110], side: 'right',
       items: ['Rice'], say: 'TK', arrowLane: 1 },
-    { name: 'Delta Food Imports', place: 'Holliston, MA', at: [-71.4296280, 42.2296922], side: 'right', dot: true,
+    { name: 'Delta Food Imports', place: 'Holliston, MA', at: [-71.4296280, 42.2296922], side: 'right',
       items: ['Guandules (pigeon peas)'], say: 'TK',
       then: [{ name: 'Andrés Ospina', place: '', type: 'name', say: 'TK' }] },
     { name: 'Restaurant Depot', place: 'Cranston, RI', at: [-71.4404817, 41.7948063], side: 'left',
@@ -197,19 +198,19 @@
       else if (t.to === restaurant) t.side = miles(t.at, t.to.at) > 2 && ddx / dlen > 0.5 ? 'left' : 'right';
       else if (Math.abs(ddx) > 0.3 * dlen) t.side = ddx > 0 ? 'left' : 'right';
       t.local = !t.area && miles(t.at, restaurant.at) < 100;   // nearby: shown in the close-up, labels hide from far out
-      t.shape = t.area ? 'area' : t.dot ? 'dot' : 'ring';
+      t.shape = t.area ? 'area' : t.dot ? 'dot' : t.ring ? 'ring' : 'none';
       t.state = { a: 0, p: 0, cur: 0 };   // appear, arrow drawn, is the newest stop (shows its name)
       stops.push(t);
     });
     s.state.hl = 0;   // highlighted
   });
   const beats = [
-    { caption: 'Head Chef Carmela has been cooking at La Gran Parada since 2004. Arroz con Guandules, a traditional Dominican recipe, has always been on the menu.', stops: [] },
-    { caption: 'Owner Manuel has bought rice and vegetables from Yell-O-Glow for 15 to 20 years and remains loyal to his vendors.', stops: [supplierList[1].chain[0]] },
-    { caption: 'The restaurant always sources guandules (pigeon peas) from Andrés Ospina at Delta Food Imports because “he offers the best quality.”', stops: [supplierList[3].chain[0]] },
-    { caption: 'Depending on price, the restaurant also sources rice from Génere Foods.', stops: [supplierList[2].chain[0]] },
-    { caption: 'La Gran Parada sources vegetables and spices from América’s Fresh Produce. Génere also owns Bonollos Provisions and recently acquired Warwick Poultry.', stops: [supplierList[0].chain[0]] },
-    { caption: 'Manuel has no personal relationship with Restaurant Depot, but the restaurant spends about $200,000 annually there and “they notice us.”', stops: [supplierList[4].chain[0]] },
+    { caption: 'Head Chef Carmela has been cooking at La Gran Parada since 2004. Arroz con Guandules, a traditional Dominican recipe, has always been on the menu.', highlight: 'Arroz con Guandules', stops: [] },
+    { caption: 'Owner Manuel has bought rice and vegetables from Yell-O-Glow for 15 to 20 years and remains loyal to his vendors.', highlight: 'Yell-O-Glow', stops: [supplierList[1].chain[0]] },
+    { caption: 'The restaurant always sources guandules (pigeon peas) from Andrés Ospina at Delta Food Imports because “he offers the best quality.”', highlight: 'Delta Food Imports', stops: [supplierList[3].chain[0]] },
+    { caption: 'Depending on price, the restaurant also sources rice from Génere Foods.', highlight: 'Génere Foods', stops: [supplierList[2].chain[0]] },
+    { caption: 'La Gran Parada sources vegetables and spices from a sub-division of Génere: America’s Fresh Produce. Génere also owns Bonollos Provisions and recently acquired Warwick Poultry.', highlight: 'America’s Fresh Produce', stops: [supplierList[0].chain[0]] },
+    { caption: 'Manuel has no personal relationship with Restaurant Depot, but the restaurant spends about $200,000 annually there and “they notice us.”', highlight: 'Restaurant Depot', stops: [supplierList[4].chain[0]] },
   ];
   // ============ THE PLATE LIST ============
   const rowsEl = document.getElementById('rows');
@@ -298,7 +299,10 @@
     stops.forEach((t) => {
       t.g = svg.append('g').attr('class', 'supplier');
       if (t.shape === 'area') t.mark = t.g.append('ellipse');
-      else if (t.shape === 'dot') t.mark = t.g.append('circle').attr('class', 'dot-mark').attr('r', 5);
+      else if (t.shape === 'dot' || t.shape === 'ring') {
+        t.mark = t.g.append('circle').attr('r', 5);
+        if (t.shape === 'dot') t.mark.classed('dot-mark', true);
+      }
       // Other single-place stops rely on the arrow and name to mark the spot.
       else t.mark = t.g.append('g');
       t.label = label(t.g, t);
@@ -338,6 +342,7 @@
     const newEngland = around([restaurant, ...stops.filter((u) => u.local)].map((u) => u.xy));
     const providence = around([
       restaurant.xy,
+      supplierList[1].chain[0].xy,
       supplierList[0].chain[0].xy,
       supplierList[2].chain[0].xy,
       supplierList[4].chain[0].xy,
@@ -435,59 +440,88 @@
     let caption = document.getElementById('intro');
     const stage = document.querySelector('.stage');
 
-    const beatDuration = 1.6;
-    tl.set(restaurant.state, { a: 1 }, 0);
-    fadeIn(caption, 0);
-    tl.to({}, { duration: beatDuration });
+    tl.to(restaurant.state, { a: 1, duration: 0.4 }, 0);
+    fadeIn(caption, '<');
+    tl.to({}, { duration: 0.6 });
 
+    const setCaptionContent = (element, text, highlight) => {
+      if (!highlight) {
+        element.textContent = text;
+        return;
+      }
+      const parts = text.split(highlight);
+      if (parts.length === 1) throw new Error(`Caption highlight not found: ${highlight}`);
+      element.replaceChildren();
+      parts.forEach((part, index) => {
+        if (index) {
+          element.appendChild(Object.assign(document.createElement('span'), {
+            className: 'caption-highlight',
+            textContent: highlight,
+          }));
+        }
+        if (part) element.appendChild(document.createTextNode(part));
+      });
+    };
+    setCaptionContent(caption, caption.textContent, beats[0].highlight);
+
+    const rests = [tl.duration() - 0.02];
+    let beatAt = tl.duration();
     let activeStops = [], activeOwners = [], activeItems = [];
     beats.slice(1).forEach((beat, offset) => {
-      const i = offset + 1, at = i * beatDuration;
+      const i = offset + 1, at = beatAt;
       const nextCaption = stage.appendChild(Object.assign(document.createElement('p'), {
         className: 'caption',
-        textContent: beat.caption,
       }));
-      tl.to(caption, { autoAlpha: 0, duration: 0.2 }, at);
-      fadeIn(nextCaption, at + 0.2);
+      setCaptionContent(nextCaption, beat.caption, beat.highlight);
+      tl.to(caption, { autoAlpha: 0, duration: 0.3 }, at);
+      fadeIn(nextCaption, at + 0.3);
       caption = nextCaption;
-      tl.to(cam, { at: i, duration: 0.7, ease: 'power1.inOut' }, at);
+      const cameraDuration = beat.stops.some((t) => !t.local) ? 1.4 : 1;
+      tl.to(cam, { at: i, duration: cameraDuration, ease: 'power1.inOut' }, at);
+      const revealAt = at + Math.max(cameraDuration, 0.6);
 
-      activeStops.forEach((t) => tl.to(t.state, { cur: 0, duration: 0.2 }, at));
+      activeStops.forEach((t) => tl.to(t.state, { cur: 0, duration: 0.2 }, revealAt));
       const nextOwners = [...new Set(beat.stops.map((t) => t.owner))];
-      activeOwners.filter((s) => !nextOwners.includes(s)).forEach((s) => tl.to(s.state, { hl: 0, duration: 0.3 }, at));
-      activeItems.forEach((r) => tl.to(r.el, { '--hl': 0, duration: 0.2 }, at));
+      activeOwners.filter((s) => !nextOwners.includes(s)).forEach((s) => tl.to(s.state, { hl: 0, duration: 0.3 }, revealAt));
+      activeItems.forEach((r) => tl.to(r.el, { '--hl': 0, duration: 0.2 }, revealAt));
       activeStops = [];
       activeOwners = nextOwners;
       activeItems = [];
+      let actionEnd = revealAt;
 
       beat.stops.forEach((t) => {
         const s = t.owner;
-        tl.set(s.el, { autoAlpha: 1 }, at);
-        tl.to(s.state, { hl: 1, duration: 0.3 }, at);
+        tl.set(s.el, { autoAlpha: 1 }, revealAt);
+        tl.to(s.state, { hl: 1, duration: 0.3 }, revealAt);
         if (t === s) {
           s.items.forEach((r) => {
-            fadeIn(r.el, at);
-            tl.to(r.el, { '--hl': 1, duration: 0.3 }, at);
-            tl.to(r.state, { on: 1, duration: 0.3 }, at);
+            fadeIn(r.el, revealAt + 0.3);
+            tl.to(r.el, { '--hl': 1, duration: 0.3 }, revealAt + 0.3);
+            tl.to(r.state, { on: 1, duration: 0.3 }, revealAt + 0.3);
             activeItems.push(r);
           });
-          s.chain.slice(1).filter((u) => u.type === 'name').forEach((u) => tl.set(u.el, { autoAlpha: 1 }, at));
+          s.chain.slice(1).filter((u) => u.type === 'name').forEach((u) => tl.set(u.el, { autoAlpha: 1 }, revealAt));
         } else {
-          tl.set(t.el, { autoAlpha: 1 }, at);
+          tl.set(t.el, { autoAlpha: 1 }, revealAt);
         }
-        tl.to(t.state, { a: 1, duration: 0.3 }, at);
-        tl.set(t.state, { cur: 1 }, at);
-        tl.to(t.state, { p: 1, duration: 0.8 }, at + 0.2);
+        tl.to(t.state, { a: 1, duration: 0.3 }, revealAt);
+        tl.set(t.state, { cur: 1 }, revealAt);
+        const arrowDuration = t.local ? 0.8 : 1.6;
+        tl.to(t.state, { p: 1, duration: arrowDuration }, revealAt + 0.3);
+        actionEnd = Math.max(actionEnd, revealAt + 0.3 + arrowDuration, revealAt + 0.6);
         activeStops.push(t);
       });
-      tl.to({}, { duration: beatDuration }, at);
+      tl.to({}, { duration: 0.3 }, actionEnd);
+      beatAt = actionEnd + 0.3;
+      rests.push(beatAt - 0.02);
     });
 
-    const rests = beats.map((_, i) => (i + 1) * beatDuration - 0.05);   // just before the next beat begins
+    tl.to({}, { duration: 1.2 });
+    rests[rests.length - 1] = tl.duration();
     const step = StorySteps(tl, rests);   // scrolling picks the beat; its transition plays by itself (story_steps.js)
 
     // Scroll length: how much scrolling each step takes (lower = quicker). scrub: how long the map takes to catch up.
-    const scrollLength = 100 + tl.duration() * 60;   // in vh
+    const scrollLength = 100 + tl.duration() * 30;   // in vh
     document.querySelector('.scroller').style.height = embedded ? '100vh' : `${scrollLength}vh`;
     layout(); render();
     if (embedded) {

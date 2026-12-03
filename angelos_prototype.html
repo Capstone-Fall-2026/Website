@@ -79,7 +79,8 @@
   }
 
   .caption-highlight { color: var(--ink2); }
-  .stage.distributor-view .caption.distributor-caption { width: var(--distributor-caption-width); }
+  /* Keep the width stable before the distributor camera class changes. */
+  .caption.distributor-caption { width: var(--distributor-caption-width); }
 
   /* The plate list, like an order slip */
   .receipt {
@@ -128,7 +129,7 @@
   <div class="stage">
     <svg id="map" aria-label="Map of ingredient suppliers and distributor locations"></svg>
     <img class="photo" id="stanislaus-photo" src="images_cap/stanislaus_tomato.jpg" alt="Three men from Stanislaus Food Products with a crate of tomatoes in a tomato field">
-    <p class="caption" id="intro">Jamie is the fourth generation of her family to own Angelo’s. The food at Angelo’s is cucina povera, which means peasant food. “It’s from the earth,” Jamie said. </p>
+    <p class="caption" id="intro">Jamie is the fourth generation of her family to own Angelo’s. The food at Angelo’s is cucina povera, which means peasant food. “It’s from the earth.” </p>
     <div class="receipt" id="receipt">
       <h2>Meatballs &amp; French Fries</h2>
       <div id="rows"></div>
@@ -236,14 +237,14 @@
   const qualityBeef = supplierList[0], restaurantDepot = supplierList[1];
   const delToro = supplierList[2], qualityFood = supplierList[3], sysco = supplierList[4], graziano = supplierList[7];
   const beats = [
-    { caption: 'For Jamie, the fourth generation of her family to own Angelo’s, “continuing the legacy is about trying to keep feeding people with local ingredients at an affordable cost.”', stops: [] },
-    { caption: 'The tomatoes come directly from Stanislaus Tomatoes, a family-owned farm in California. Angelo’s has been sourcing from this farm for decades.', stops: [stanislaus.chain[0]], photo: 'stanislaus-photo' },
-    { caption: 'The wheat used to make the flour in Angelo’s bread comes from ADM/Maron Services Flour, grown “somewhere in the Midwest.”', stops: [duva.chain[2]] },
-    { caption: 'This flour is used to make an Italian Par Bake loaf in Fantini Bakery, a New England-based bakery founded in 1902 which makes the bread dough in house.', stops: [duva.chain[1]] },
-    { caption: 'Fantini delivers the bread dough to Duva and Duva ships to Angelo’s.', stops: [duva.chain[0]] },
-    { caption: 'The hamburger, parsley, basil, potatoes, and oil for the dish come from local New England distributors. Jamie has the personal contact information for each of these suppliers, a product of having sourced from them for generations.', stops: [qualityBeef.chain[0], delToro.chain[0], qualityFood.chain[0]] },
-    { caption: 'Parmesan is purchased from Graziano’s in Providence and sourced in the Parmigiano-Reggiano region of Italy.', stops: [graziano.chain[0]] },
-    { caption: 'The remainder of the ingredients come from national wholesalers Sysco and Restaurant Depot. Sysco is the world’s largest food distributor, controlling roughly 15% of the US foodservice market with TK locations nationwide.', stops: [sysco.chain[0], restaurantDepot.chain[0]], showDistributorLocations: true },
+    { caption: 'For Jamie, the fourth generation of her family to own Angelo’s, “continuing the legacy is about trying to keep feeding people with local ingredients at an affordable cost.”', highlight: 'the fourth generation', stops: [] },
+    { caption: 'The tomatoes come directly from Stanislaus Tomatoes, a family-owned farm in California. Angelo’s has been sourcing from this farm for decades.', highlight: 'Stanislaus Tomatoes', stops: [stanislaus.chain[0]], photo: 'stanislaus-photo' },
+    { caption: 'The wheat used to make the flour in Angelo’s bread comes from ADM/Maron Services Flour, grown “somewhere in the Midwest.”', highlight: 'ADM/Maron Services Flour', stops: [duva.chain[2]] },
+    { caption: 'This flour is used to make an Italian Par Bake loaf in Fantini Bakery, a New England-based bakery founded in 1902 which makes the bread dough in house.', highlight: 'Fantini Bakery', stops: [duva.chain[1]] },
+    { caption: 'Fantini delivers the bread dough to Duva and Duva ships to Angelo’s.', highlight: 'Duva', stops: [duva.chain[0]] },
+    { caption: 'The hamburger, parsley, basil, potatoes, and oil for the dish come from local New England distributors. Jamie has the personal contact information for each of these suppliers, a product of having sourced from them for generations.', highlight: 'local New England distributors', stops: [qualityBeef.chain[0], delToro.chain[0], qualityFood.chain[0]] },
+    { caption: 'Parmesan is purchased from Graziano’s in Providence and sourced in the Parmigiano-Reggiano region of Italy.', highlight: 'Graziano’s', stops: [graziano.chain[0]] },
+    { caption: 'The remainder of the ingredients come from national wholesalers Sysco and Restaurant Depot. Sysco is the world’s largest food distributor, controlling roughly 15% of the US foodservice market with TK locations nationwide.', highlight: 'Sysco and Restaurant Depot', stops: [sysco.chain[0], restaurantDepot.chain[0]], showDistributorLocations: true },
     { caption: 'Restaurant Depot had TK locations nationwide at the beginning of this year. Because of their size, these distributors enable restaurants to access reliable ingredients, but independent distributors struggle to compete.', stops: [], showRestaurantDepotLocations: true },
     { caption: 'In March 2026, Sysco announced plans to acquire Restaurant Depot… and control even more of the nation’s distribution. As Sysco and Restaurant Depot transform the restaurant industry, ingredient sourcing becomes increasingly challenging to trace.', highlight: 'Sysco announced plans to acquire Restaurant Depot', stops: [] },
   ];
@@ -531,97 +532,119 @@
     let caption = document.getElementById('intro');
     const stage = document.querySelector('.stage');
 
-    const beatDuration = 1.6;
-    tl.set(restaurant.state, { a: 1 }, 0);
-    fadeIn(caption, 0);
-    tl.to({}, { duration: beatDuration });
+    tl.to(restaurant.state, { a: 1, duration: 0.4 }, 0);
+    fadeIn(caption, '<');
+    tl.to({}, { duration: 0.6 });
 
     let activeStops = [], activeOwners = [], activeItems = [];
     let shownPhoto = null;
+    const setCaptionContent = (element, text, highlight) => {
+      if (!highlight) {
+        element.textContent = text;
+        return;
+      }
+      const parts = text.split(highlight);
+      if (parts.length === 1) throw new Error(`Caption highlight not found: ${highlight}`);
+      element.replaceChildren();
+      parts.forEach((part, index) => {
+        if (index) {
+          element.appendChild(Object.assign(document.createElement('span'), {
+            className: 'caption-highlight',
+            textContent: highlight,
+          }));
+        }
+        if (part) element.appendChild(document.createTextNode(part));
+      });
+    };
+    setCaptionContent(caption, caption.textContent, beats[0].highlight);
+    const rests = [tl.duration() - 0.02];
+    let beatAt = tl.duration();
+
     beats.slice(1).forEach((beat, offset) => {
-      const i = offset + 1, at = i * beatDuration;
+      const i = offset + 1, at = beatAt;
       const nextCaption = stage.appendChild(Object.assign(document.createElement('p'), {
         className: 'caption',
       }));
       if (i >= 7) nextCaption.classList.add('distributor-caption');
-      if (beat.highlight) {
-        const highlightAt = beat.caption.indexOf(beat.highlight);
-        if (highlightAt < 0) throw new Error(`Caption highlight not found in beat ${i}`);
-        nextCaption.append(document.createTextNode(beat.caption.slice(0, highlightAt)));
-        nextCaption.appendChild(Object.assign(document.createElement('span'), {
-          className: 'caption-highlight',
-          textContent: beat.highlight,
-        }));
-        nextCaption.append(document.createTextNode(beat.caption.slice(highlightAt + beat.highlight.length)));
-      } else {
-        nextCaption.textContent = beat.caption;
-      }
+      setCaptionContent(nextCaption, beat.caption, beat.highlight);
       tl.to(caption, { autoAlpha: 0, duration: 0.3 }, at);
       fadeIn(nextCaption, at + 0.3);
       caption = nextCaption;
-      tl.to(cam, { at: i, duration: 0.7, ease: 'power1.inOut' }, at);
-      if (beat.showDistributorLocations) tl.to(syscoDotState, { a: 1, duration: 0.4 }, at);
+      const cameraDuration = beat.stops.some((t) => !t.local) ||
+        beat.showDistributorLocations || beat.showRestaurantDepotLocations ? 1.4 : 1;
+      tl.to(cam, { at: i, duration: cameraDuration, ease: 'power1.inOut' }, at);
+      const revealAt = at + Math.max(cameraDuration, 0.6);
+      if (beat.showDistributorLocations) tl.to(syscoDotState, { a: 1, duration: 0.4 }, revealAt);
       if (beat.showRestaurantDepotLocations) {
-        tl.to(syscoDotState, { a: 0.1, duration: 0.4 }, at);
-        tl.to(restaurantDepotDotState, { a: 0.7, duration: 0.4 }, at);
+        tl.to(syscoDotState, { a: 0.1, duration: 0.4 }, revealAt);
+        tl.to(restaurantDepotDotState, { a: 0.7, duration: 0.4 }, revealAt);
       }
 
-      activeStops.forEach((t) => tl.to(t.state, { cur: 0, duration: 0.2 }, at));
+      activeStops.forEach((t) => tl.to(t.state, { cur: 0, duration: 0.2 }, revealAt));
       const nextOwners = [...new Set(beat.stops.map((t) => t.owner))];
-      activeOwners.filter((s) => !nextOwners.includes(s)).forEach((s) => tl.to(s.state, { hl: 0, duration: 0.3 }, at));
-      activeItems.forEach((r) => tl.to(r.el, { '--hl': 0, duration: 0.2 }, at));
+      activeOwners.filter((s) => !nextOwners.includes(s)).forEach((s) => tl.to(s.state, { hl: 0, duration: 0.3 }, revealAt));
+      activeItems.forEach((r) => tl.to(r.el, { '--hl': 0, duration: 0.2 }, revealAt));
       activeStops = [];
       activeOwners = nextOwners;
       activeItems = [];
+      let actionEnd = revealAt;
 
       beat.stops.forEach((t) => {
         const s = t.owner;
-        tl.set(s.el, { autoAlpha: 1 }, at);
-        tl.to(s.state, { hl: 1, duration: 0.3 }, at);
+        tl.set(s.el, { autoAlpha: 1 }, revealAt);
+        tl.to(s.state, { hl: 1, duration: 0.3 }, revealAt);
         if (t === s) {
           s.items.forEach((r) => {
-            fadeIn(r.el, at);
-            tl.to(r.el, { '--hl': 1, duration: 0.3 }, at);
-            tl.to(r.state, { on: 1, duration: 0.3 }, at);
+            fadeIn(r.el, revealAt + 0.3);
+            tl.to(r.el, { '--hl': 1, duration: 0.3 }, revealAt + 0.3);
+            tl.to(r.state, { on: 1, duration: 0.3 }, revealAt + 0.3);
             activeItems.push(r);
           });
         } else {
-          tl.set(t.el, { autoAlpha: 1 }, at);
+          tl.set(t.el, { autoAlpha: 1 }, revealAt);
         }
-        tl.to(t.state, { a: 1, duration: 0.3 }, at);
-        tl.set(t.state, { cur: 1 }, at);
-        tl.to(t.state, { p: 1, duration: 0.8 }, at + 0.2);
+        tl.to(t.state, { a: 1, duration: 0.3 }, revealAt);
+        tl.set(t.state, { cur: 1 }, revealAt);
+        const arrowDuration = t.local ? 0.8 : 1.6;
+        tl.to(t.state, { p: 1, duration: arrowDuration }, revealAt + 0.3);
+        actionEnd = Math.max(actionEnd, revealAt + 0.3 + arrowDuration, revealAt + 0.6);
         activeStops.push(t);
       });
       if (beat.stops.includes(graziano.chain[0])) {
-        fadeIn(graziano.chain[1].el, at);
+        fadeIn(graziano.chain[1].el, revealAt);
       }
       if (beat.stops.some((t) => t.owner === restaurantDepot)) {
-        tl.to(rowsEl, { scrollTop: () => rowsEl.scrollHeight, duration: 0.4, ease: 'power1.inOut' }, at);
+        tl.to(rowsEl, { scrollTop: () => rowsEl.scrollHeight, duration: 0.4, ease: 'power1.inOut' }, revealAt);
+        actionEnd = Math.max(actionEnd, revealAt + 0.4);
       }
-      // A photo for this step fades in once its arrow has arrived, and the last step's photo fades out
+      if (beat.showDistributorLocations || beat.showRestaurantDepotLocations) actionEnd = Math.max(actionEnd, revealAt + 0.4);
       if (shownPhoto) tl.to(shownPhoto, { autoAlpha: 0, duration: 0.3 }, at);
       shownPhoto = null;
       if (beat.photo) {
         shownPhoto = document.getElementById(beat.photo);
         photoStops.push([shownPhoto, beat.stops[0]]);
-        tl.fromTo(shownPhoto, { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.4 }, at + 0.6);
+        tl.fromTo(shownPhoto, { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.4 }, revealAt);
+        actionEnd = Math.max(actionEnd, revealAt + 0.4);
       }
-      tl.to({}, { duration: beatDuration }, at);
+      tl.to({}, { duration: 0.3 }, actionEnd);
+      beatAt = actionEnd + 0.3;
+      rests.push(beatAt - 0.02);
     });
 
-    const rests = beats.map((_, i) => (i + 1) * beatDuration - 0.05);   // just before the next beat begins
+    tl.to({}, { duration: 1.2 });
+    rests[rests.length - 1] = tl.duration();
     const step = StorySteps(tl, rests);   // scrolling picks the beat; its transition plays by itself (story_steps.js)
 
     // Scroll length: how much scrolling each step takes (lower = quicker). scrub: how long the map takes to catch up.
-    document.querySelector('.scroller').style.height = embedded ? '100vh' : `${100 + tl.duration() * 60}vh`;
+    const scrollLength = 100 + tl.duration() * 30;
+    document.querySelector('.scroller').style.height = embedded ? '100vh' : `${scrollLength}vh`;
     layout(); render();
     if (embedded) {
       // Shown inside intro.html: that page's scroll drives the story, sent here as { mapProgress: 0 to 1 }
       addEventListener('message', (e) => {
         if (e.data && typeof e.data.mapProgress === 'number') step(e.data.mapProgress);
       });
-      parent.postMessage({ mapReady: true }, '*');   // so the intro page can send where it's up to straight away
+      parent.postMessage({ mapReady: true, length: scrollLength }, '*');
     } else {
       ScrollTrigger.create({ trigger: '.scroller', start: 'top top', end: 'bottom bottom', onUpdate: (self) => step(self.progress), onRefresh: (self) => step(self.progress) });
     }

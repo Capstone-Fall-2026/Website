@@ -149,8 +149,9 @@
   /* The opening map (drawn by opening_map.js) sits on top of the Angelo's map until you start scrolling */
   #opening-map { display: block; background: var(--p1); }
   /* A small arrow at the bottom of the opening screen, pointing down the page (it leaves with the title) */
-  .scroll-hint { position: absolute; left: 50%; bottom: 10px; width: 16px; height: 30px; margin-left: -8px; z-index: 3; pointer-events: none;
+  .scroll-hint { position: absolute; left: 50%; bottom: 10px; width: 16px; height: 30px; margin-left: -8px; z-index: 3; cursor: pointer;
     fill: none; stroke: var(--ink2); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .scroll-hint:focus-visible { outline: 2px solid var(--ink2); outline-offset: 3px; }
   .hero-title {
     position: absolute; left: var(--pad); bottom: 12vh; margin: 0; color: #2626ee;
     font-family: var(--hero-font), Georgia, serif;
@@ -382,7 +383,7 @@
     <span>Every bite you take<br>was grown somewhere.</span>
     <span class="hero-subtitle">Maya Kelly &amp; Romilly Thomson</span>
   </h1>
-  <svg class="scroll-hint" viewBox="0 0 16 30" aria-hidden="true"><path d="M8 1.5V28M1.5 21.5L8 28L14.5 21.5"/></svg>
+  <svg class="scroll-hint" viewBox="0 0 16 30" role="button" tabindex="0" aria-label="Go to Our Experience"><path d="M8 1.5V28M1.5 21.5L8 28L14.5 21.5"/></svg>
   <div class="col main"></div>
   <div class="side"></div>
 </section>
@@ -391,7 +392,7 @@
 
 <nav class="tabs" id="tabs" aria-label="Panels"></nav>
 <button class="jump jump-top" type="button" aria-label="Go to the top of the page"><svg viewBox="0 0 16 30" aria-hidden="true"><path d="M8 28.5V2M1.5 8.5L8 2L14.5 8.5"/></svg></button>
-<button class="jump jump-bottom" type="button" aria-label="Go to the bottom of the page"><svg viewBox="0 0 16 30" aria-hidden="true"><path d="M8 1.5V28M1.5 21.5L8 28L14.5 21.5"/></svg></button>
+<button class="jump jump-bottom" type="button" aria-label="Go to Our Experience"><svg viewBox="0 0 16 30" aria-hidden="true"><path d="M8 1.5V28M1.5 21.5L8 28L14.5 21.5"/></svg></button>
 
 <!-- WRITE YOUR PANELS HERE, ONCE. .head shows in the strip and at the top of each panel;
      .body is what scrolls underneath. Panels follow one another in this order.
@@ -493,7 +494,7 @@
       <!-- The last restaurant: there is no next one to scroll to -->
       <div class="next-up"><p><span>Click on a dish</span> to find out more</p></div>
       <div class="article closing-bubble">
-        <h2>Our Experience</h2>
+        <h2 class="our-experience-heading">Our Experience</h2>
         <p>When we started this independent study, we thought it was a school project that we were passionate about. We had no idea that it was going to change the way that we think about what making and eating food within our community really, deeply means.</p>
         <p><strong>The methodology:</strong></p>
         <p>TK</p>
@@ -614,8 +615,9 @@
   }
 
   // --- Restaurant maps inside the panels: each .panel-map is an empty stretch of its panel, as tall as the
-  // map's story needs (data-length, in vh). The map itself is in a frame fixed to the screen, outside the
-  // panels (the panels get moved and pinned as they wipe in, which would reload or hide a frame inside them).
+  // map's story needs (data-length, in vh, used until the frame reports its calculated length). The map is
+  // in a frame fixed to the screen, outside the panels (the panels get moved and pinned as they wipe in,
+  // which would reload or hide a frame inside them).
   // The frame rides along with its stretch: it scrolls in with it, holds still at the top of the screen while
   // the story plays, and scrolls away with it at the end. ---
   const panelMaps = [...reading.querySelectorAll('.panel-map')].map((box) => {
@@ -625,7 +627,15 @@
     const m = { box, frame, panel: box.closest('.panel'), progress: 0, shown: false, y: null };
     m.send = () => frame.contentWindow && frame.contentWindow.postMessage({ mapProgress: m.progress }, '*');
     addEventListener('message', (e) => {
-      if (e.source === frame.contentWindow && e.data && e.data.mapReady) m.send();   // loaded: catch it up
+      if (e.source !== frame.contentWindow || !e.data || !e.data.mapReady) return;
+      if (typeof e.data.length === 'number' && Number.isFinite(e.data.length)) {
+        const height = `${e.data.length}vh`;
+        if (box.style.height !== height) {
+          box.style.height = height;
+          ScrollTrigger.refresh();
+        }
+      }
+      m.send();   // loaded: catch it up
     });
     return m;
   });
@@ -656,13 +666,23 @@
 
   // --- Intro sequence: Angelo's map and story play, then the four panels slide up ---
   const jumps = document.querySelectorAll(".jump");   // the corner arrows
-  const sync = () => { ready = tl.time() >= tl.labels.mapIn; tabsEl.classList.toggle('ready', ready); jumps.forEach((b) => b.classList.toggle("ready", ready)); };
+  const sync = () => {
+    const mapInTime = tl.labels.mapIn;
+    const mapInScroll = tl.scrollTrigger.start +
+      (tl.scrollTrigger.end - tl.scrollTrigger.start) * (mapInTime / tl.duration());
+    const mapStarted = window.scrollY >= mapInScroll && tl.time() >= mapInTime;
+    if (mapStarted) {
+      ready = true;
+      tabsEl.classList.add('ready');
+    }
+    jumps.forEach((b) => b.classList.toggle("ready", mapStarted));
+  };
 
   // The map's story, driven from here: { p } goes 0 to 1 as you scroll, and is sent into the map's frame
   const mapFrame = document.getElementById('map-frame');
   const map = { p: 0 };
   const sendMap = () => mapFrame.contentWindow && mapFrame.contentWindow.postMessage({ mapProgress: map.p }, '*');
-  addEventListener('message', (e) => { if (e.data && e.data.mapReady) sendMap(); });   // the map has loaded: catch it up
+  addEventListener('message', (e) => { if (e.data && e.data.mapReady) sendMap(); });
   // The opening map (opening_map.js), drawn right here on the page: the question shows on its own, then as you
   // scroll, every line draws in together
   const openingMap = OpeningMap(document.getElementById('opening-map'));
@@ -670,13 +690,14 @@
   const lines = { p: reduceMotion ? 1 : 0 };   // how far the opening map's lines have drawn in, 0 to 1
   openingMap.show(lines.p);
   const LINES = 1.5, OPEN = LINES + 0.5;   // the lines take LINES to draw in; the question lifts away at OPEN, after a pause
+  const SCROLL_VH_PER_TIMELINE_SECOND = 65;
   const MAP_LENGTH = 12;   // how long the map's story lasts, compared with the panel steps below (each about 1)
 
   const tl = gsap.timeline({
     defaults: { ease: 'none' },
     scrollTrigger: {
       // Scroll length: about 65% of a screen per step, worked out once the whole sequence is built
-      trigger: '.stage', start: 'top top', end: () => `+=${tl.duration() * 65}%`,
+      trigger: '.stage', start: 'top top',       end: () => `+=${tl.duration() * SCROLL_VH_PER_TIMELINE_SECOND}%`,
       pin: true, scrub: 1, invalidateOnRefresh: true
     },
     onUpdate: () => sync()   // the tabs come in with Angelo's map
@@ -699,6 +720,7 @@
     .to({}, { duration: 1.4 })
     .to('.interlude', { autoAlpha: 0, duration: 0.8 }, '>')
     // Angelo's dish and its title come up over the opening map, hold, then fade to show Angelo's map
+    .addLabel('dishIntro')
     .fromTo('.dish-intro', { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.8 }, '>')
     .fromTo('.dish-intro h2', { autoAlpha: 0, y: 24 }, { autoAlpha: 1, y: 0, duration: 0.6 }, '<0.3')
     .set('#opening-map', { autoAlpha: 0 })   // hidden behind the dish, so Angelo's map is underneath it
@@ -839,16 +861,25 @@
   // --- Clicking a tab: scroll to that panel, wiping through any in between ---
   function switchTo(i) {
     if (!ready) return;   // clicking the current tab scrolls back to the start of its panel
-    lenis.scrollTo(panelStart(i), { immediate: reduceMotion, duration: 1.2 + 0.25 * Math.abs(i - current) });
+    const target = i === 0
+      ? tl.scrollTrigger.start + (tl.scrollTrigger.end - tl.scrollTrigger.start) * ((tl.labels.dishIntro + 1) / tl.duration())
+      : panelStart(i);
+    lenis.scrollTo(target, { immediate: reduceMotion, duration: 1.2 + 0.25 * Math.abs(i - current) });
   }
 
-  // --- The corner arrows: scroll to the very top or bottom of the page ---
+  // --- The arrows: scroll to the top or the start of Our Experience ---
   const jump = (to) => lenis.scrollTo(to, { immediate: reduceMotion, duration: 2 });
   document.querySelector('.jump-top').addEventListener('click', () => jump(0));
-  // (the bottom: where the last words are, a little above the bottom of the screen, not the blank space after them)
-  const lastWords = [...panels[n - 1].querySelectorAll('p')].pop(), lastPanel = panels[n - 1];
-  const wordsEnd = () => lenis.limit - (lastPanel.getBoundingClientRect().bottom - lastWords.getBoundingClientRect().bottom) + innerHeight * 0.2;
-  document.querySelector('.jump-bottom').addEventListener('click', () => jump(Math.min(lenis.limit, wordsEnd())));
+  const ourExperience = panels[n - 1].querySelector('.our-experience-heading');
+  document.querySelector('.jump-bottom').addEventListener('click', () => jump(ourExperience));
+  const scrollHint = document.querySelector('.scroll-hint');
+  scrollHint.addEventListener('click', () => jump(ourExperience));
+  scrollHint.addEventListener('keydown', (event) => {
+    if (event.key === 'Enter' || event.key === ' ') {
+      event.preventDefault();
+      jump(ourExperience);
+    }
+  });
 </script>
 </body>
 </html>
