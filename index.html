@@ -187,7 +187,7 @@
   }
   .interlude p {
     margin: 0; max-width: 34ch; text-align: center; color: var(--ink);
-    font-family: var(--subtitle-font), system-ui; font-size: clamp(1.4rem, 2.6vw, 2.4rem); line-height: 1.35;
+    font-family: "LightSans", system-ui; font-size: clamp(1.4rem, 2.6vw, 2.4rem); line-height: 1.35;
   }
   /* Every panel is a .col: same size, same look. .main is the one that grows to full screen. */
   .col {
@@ -744,6 +744,7 @@
     // Angelo's dish and its title come up over the opening map, hold, then fade to show Angelo's map
     .addLabel('dishIntro')
     .fromTo('.dish-intro', { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.8 }, '>')
+    .set('.scroll-hint', { y: 0, autoAlpha: 1 }, '<0.3')   // bring the bottom arrow back when the dish title starts
     .fromTo('.dish-intro h2', { autoAlpha: 0, y: 24 }, { autoAlpha: 1, y: 0, duration: 0.6 }, '<0.3')
     .set('#opening-map', { autoAlpha: 0 })   // hidden behind the dish, so Angelo's map is underneath it
     .to({}, { duration: 1.4 })
@@ -909,7 +910,10 @@
   }
 
   // --- The arrows: scroll to the top or the start of Our Experience ---
-  const jump = (to) => lenis.scrollTo(to, { immediate: reduceMotion, duration: 2 });
+  const jump = (to) => {
+    const target = typeof to === 'number' ? to : to.getBoundingClientRect().top + window.scrollY;
+    lenis.scrollTo(target, { immediate: reduceMotion, duration: 2, force: true });
+  };
   document.querySelector('.jump-top').addEventListener('click', () => jump(0));
   const ourExperience = panels[n - 1].querySelector('.our-experience-heading');
   document.querySelector('.jump-bottom').addEventListener('click', () => jump(ourExperience));
