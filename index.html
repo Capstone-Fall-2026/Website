@@ -357,7 +357,7 @@
        as you start scrolling, uncovering the Angelo's map underneath. -->
   <svg class="hero" id="opening-map" role="img" aria-label="Map of Rhode Island with lines from farms, fishermen and suppliers near and far, all coming in to restaurants in Providence"></svg>
   <!-- The project subtitle comes up right after the opening title, before Angelo's dish -->
-  <div class="hero interlude"><p>We talked to four restaurants across Providence to see if we could trace where the food we love actually comes from. Here’s what we found out…</p></div>
+  <div class="hero interlude"><p>We talked to four restaurants across Providence to see if we could trace where the food we love actually comes from. They told us about a dish important to them. We did a little digging. </p></div>
   <!-- After the subtitle: Angelo's dish's title comes up, then fades to show Angelo's map -->
   <div class="hero dish-intro">
     <h2>Here’s the story of one restaurant’s meatballs and fries</h2>
@@ -539,6 +539,8 @@
   const side = document.querySelector('.side');
   const reading = document.getElementById('reading');
   const tabsEl = document.getElementById('tabs');
+  let pendingTabNavigation = null;
+  let tabNavigationSequence = 0;
 
   main.style.width = 100 / n + '%';
   side.style.width = 100 * (n - 1) / n + '%';
@@ -624,7 +626,7 @@
     if (box.dataset.length) box.style.height = `${box.dataset.length}vh`;
     const frame = document.body.appendChild(Object.assign(document.createElement('iframe'), {
       className: 'map-frame', src: box.dataset.map, title: box.dataset.title || '', tabIndex: -1 }));
-    const m = { box, frame, panel: box.closest('.panel'), progress: 0, shown: false, y: null };
+    const m = { box, frame, panel: box.closest('.panel'), progress: 0, shown: false, y: null, ready: false };
     m.send = () => frame.contentWindow && frame.contentWindow.postMessage({ mapProgress: m.progress }, '*');
     addEventListener('message', (e) => {
       if (e.source !== frame.contentWindow || !e.data || !e.data.mapReady) return;
@@ -635,10 +637,19 @@
           ScrollTrigger.refresh();
         }
       }
+      m.ready = true;
       m.send();   // loaded: catch it up
+      if (pendingTabNavigation) {
+        const { index, sequence } = pendingTabNavigation;
+        if (mapsBeforeTab(index).every((map) => map.ready)) {
+          pendingTabNavigation = null;
+          navigateToTab(index, sequence);
+        }
+      }
     });
     return m;
   });
+  const mapsBeforeTab = (i) => panelMaps.filter((m) => panels.indexOf(m.panel) < i);
   // Once a frame (after Lenis has scrolled, since it was added to the ticker first), so it keeps up while the
   // page's pins and wipes move things. All the measuring happens first, then all the moving: measuring
   // straight after a move makes the browser lay out the whole page again, which stutters.
@@ -832,15 +843,19 @@
     }));
     wipe.setAttribute('aria-hidden', 'true');
     wipe.querySelectorAll('.content, .portrait').forEach((el) => notesWatch.observe(el));   // lines its text up with its photo
+    const syncVisibility = (self) => {
+      const transitioning = self.progress > 0 && self.progress < 1;
+      wipe.style.visibility = transitioning ? 'visible' : 'hidden';
+      panel.style.visibility = transitioning ? 'hidden' : 'visible';
+    };
     return gsap.fromTo(wipe, { xPercent: 100 }, {
       xPercent: 0, ease: reduceMotion ? 'steps(1)' : 'none',
       scrollTrigger: {
         trigger: panels[j], start: 'bottom bottom', end: '+=100%',
         pin: true, pinSpacing: false, scrub: true, anticipatePin: 1,   // pin a touch early so a fast scroll doesn't jump
-        onToggle: (self) => {
-          wipe.style.visibility = self.isActive ? 'visible' : 'hidden';
-          panel.style.visibility = self.isActive ? 'hidden' : 'visible';
-        }
+        onToggle: syncVisibility,
+        onUpdate: syncVisibility,
+        onRefresh: syncVisibility,
       }
     }).scrollTrigger;
   });
@@ -870,12 +885,27 @@
   });
 
   // --- Clicking a tab: scroll to that panel, wiping through any in between ---
+  function tabTarget(i) {
+    return i === 0
+      ? tl.scrollTrigger.start + (tl.scrollTrigger.end - tl.scrollTrigger.start) * ((tl.labels.dishIntro + 1) / tl.duration())
+      : panelStart(i) + 1;
+  }
+  function navigateToTab(i, sequence) {
+    if (sequence !== tabNavigationSequence) return;
+    ScrollTrigger.refresh();
+    const target = tabTarget(i);
+    lenis.scrollTo(target, { immediate: reduceMotion, duration: 1.2 + 0.25 * Math.abs(i - current), force: true });
+  }
   function switchTo(i) {
     if (!ready) return;   // clicking the current tab scrolls back to the start of its panel
-    const target = i === 0
-      ? tl.scrollTrigger.start + (tl.scrollTrigger.end - tl.scrollTrigger.start) * ((tl.labels.dishIntro + 1) / tl.duration())
-      : panelStart(i);
-    lenis.scrollTo(target, { immediate: reduceMotion, duration: 1.2 + 0.25 * Math.abs(i - current) });
+    const sequence = ++tabNavigationSequence;
+    if (!mapsBeforeTab(i).every((map) => map.ready)) {
+      lenis.scrollTo(lenis.scroll, { immediate: true, force: true });
+      pendingTabNavigation = { index: i, sequence };
+      return;
+    }
+    pendingTabNavigation = null;
+    navigateToTab(i, sequence);
   }
 
   // --- The arrows: scroll to the top or the start of Our Experience ---
