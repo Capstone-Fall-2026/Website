@@ -18,8 +18,8 @@
     --pad: clamp(24px, 5vw, 72px);
 
     --body-font: "HelveticaLight", "Helvetica Neue", Helvetica, Arial;   /* was "LightSans" (Limkin) */
-    --title-font: "HelveticaTitle", "Helvetica Neue", Helvetica, Arial;   /* was "TitleSans" */
-    --subtitle-font: "HelveticaTitle", "Helvetica Neue", Helvetica, Arial;   /* was "TitleSans" */
+    --title-font: "TitleSans";   /* was "TitleFlare" */
+    --subtitle-font: "TitleSans";
     --body-size: 18px;
     --body-leading: 1.6;
     --heading-size: clamp(1.6rem, 3vw, 2.6rem);
@@ -28,7 +28,6 @@
   @font-face { font-family: "TitleSans"; src: url("font_cap/titlesans.otf") format("opentype"); font-display: swap; }
   @font-face { font-family: "LightSans"; src: url("font_cap/TMT-Limkin-LightSans.otf") format("opentype"); font-display: swap; }
   @font-face { font-family: "HelveticaLight"; src: local("HelveticaNeue-Light"), local("Helvetica Neue Light"); font-display: swap; }   /* Helvetica Neue Light, from the computer itself */
-  @font-face { font-family: "HelveticaTitle"; src: local("HelveticaNeue-Bold"), local("Helvetica Neue Bold"), local("Helvetica-Bold"), local("Arial-BoldMT"), local("Arial Bold"); font-weight: 100 900; font-display: swap; }   /* titles: Helvetica Neue Bold, from the computer itself */
 
   * { box-sizing: border-box; }
   html { background: var(--p1); }
@@ -69,7 +68,7 @@
     font: var(--heading-size)/1.1 var(--title-font), "Times New Roman", serif;
   }
   .caption {
-    /* A band across the top, between the left edge and the plate list; the map is framed below it */
+    /* A band across the top, between the left edge and the plate list; the map is framed the same way whatever its length */
     position: absolute; top: var(--pad); left: var(--pad); width: calc(50vw - var(--pad));   /* out to the middle of the page */
     color: var(--ink); visibility: hidden;
     /* A panel of page colour behind the words, so the map doesn't show through; its edges fade softly into
@@ -413,13 +412,11 @@
 
     const receipt = document.getElementById('receipt');
     let W, H, zooms, closeUp;
-    const fit = ([[x0, y0], [x1, y1]], beatIndex) => {   // [centre x, centre y, visible width] that fits a box in the free space
+    const fit = ([[x0, y0], [x1, y1]]) => {   // [centre x, centre y, visible width] that fits a box in the free space
       const r = receipt.getBoundingClientRect(), side = innerWidth > 760;
       const wide = x1 - x0 > 500;   // the whole country needs less room for labels than the close-up
-      const caption = document.querySelectorAll('.caption')[beatIndex];
-      if (!caption) throw new Error(`Missing caption for map beat ${beatIndex}`);
-      const capB = caption.getBoundingClientRect().bottom;
-      const L = wide ? 60 : 170, T = Math.max(130, capB + 50), R = side ? r.left - (wide ? 40 : 170) : W - 40, B = side ? H - (wide ? 150 : 200) : r.top - 30;
+      // The top is fixed, so the map stays the same size whatever the caption's length (a long caption may overlap the map)
+      const L = wide ? 140 : 170, T = Math.max(130, H * 0.24), R = side ? r.left - (wide ? 40 : 170) : W - 40, B = side ? H - (wide ? 150 : 200) : r.top - 30;
       const k = Math.min((R - L) / (x1 - x0), (B - T) / (y1 - y0));
       return [(x0 + x1) / 2 - ((L + R) / 2 - W / 2) / k, (y0 + y1) / 2 - ((T + B) / 2 - H / 2) / k, W / k];
     };
@@ -432,9 +429,9 @@
       stage.style.setProperty('--distributor-caption-width', `${Math.max(0, captionWidth)}px`);
       canvas.width = W * dpr; canvas.height = H * dpr;
       svg.attr('viewBox', `0 0 ${W} ${H}`);
-      const views = frames.map((frame, i) => fit(frame, i));
+      const views = frames.map((frame) => fit(frame));
       zooms = views.slice(1).map((v, i) => d3.interpolateZoom(views[i], v));
-      closeUp = Math.max(...closeFrames.map((f) => fit(f, 0)[2]));
+      closeUp = Math.max(...closeFrames.map((f) => fit(f)[2]));
     }
     const cam = { at: 0 };   // which frame we're on; fractions glide between them
     const photoStops = [];   // [photo, the stop it sits by], filled in as the story is built
