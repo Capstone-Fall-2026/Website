@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shared suppliers</title>
+<style>
+  /* Same colours and fonts as the restaurant maps (and supplier_tree.html) */
+  :root {
+    --p1: #fffaee;
+    --ink: #14191c;
+    --ink2: #2626ee;
+    --muted: rgba(20, 25, 28, .55);
+    --rule: rgba(20, 25, 28, .25);
+    --pad: clamp(24px, 5vw, 72px);
+    --body-font: "HelveticaLight", "Helvetica Neue", Helvetica, Arial;
+    --title-font: "TitleSans";
+  }
+  @font-face { font-family: "TitleSans"; src: url("font_cap/titlesans.otf") format("opentype"); font-display: swap; }
+  @font-face { font-family: "HelveticaLight"; src: local("HelveticaNeue-Light"), local("Helvetica Neue Light"); font-display: swap; }
+
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: var(--pad); color: var(--ink);
+    background: var(--p1) url("images_cap/paper_grain.svg");
+    font: 16px/1.35 var(--body-font), system-ui, sans-serif;
+  }
+  h1 { margin: 0 0 .4rem; font: clamp(1.6rem, 3vw, 2.6rem)/1.1 var(--title-font), system-ui; color: var(--ink2); }
+  .intro { margin: 0 0 3rem; color: var(--muted); max-width: 40rem; }
+  .intro b { color: var(--ink2); font-weight: inherit; }
+
+  /* Three columns: restaurants, their suppliers, and where the suppliers get it from */
+  .net { position: relative; min-width: 80rem; }
+  .wrap { overflow-x: auto; }
+  .net svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+  .net path { fill: none; stroke: var(--rule); stroke-width: 1.25; }
+  .net path.shared { stroke: var(--ink2); stroke-width: 2; }
+  .net path.on { stroke: var(--ink2); }
+  .col-suppliers { margin-left: 22rem; width: 17rem; }
+  .node { padding: .45rem 0; }
+  .restaurant, .source { position: absolute; transform: translateY(-50%); }
+  .restaurant { left: 0; width: 13rem; cursor: default; }
+  .source { left: 46rem; width: 16rem; }
+  .name { font: 15px/1.2 var(--title-font), system-ui; }
+  .restaurant .name { font-size: 26px; color: var(--ink2); }
+  .dish { margin-top: .3rem; font-size: 15px; }
+  .place { color: var(--muted); font-size: 13px; }
+  .items { color: var(--ink2); font-size: 14px; margin-top: .15rem; }
+  .items i { color: var(--ink); font-style: normal; }
+  .source .name { font-family: var(--body-font), system-ui; }
+  .supplier.shared .name { color: var(--ink2); }
+  /* Pointing at a restaurant picks out its lines */
+  .net.picking .supplier:not(.on) { opacity: .35; }
+  /* The end of each trail: a farm or the sea (where the food starts), or as far as we could get */
+  .key { margin: -2rem 0 3rem; font-size: 14px; display: flex; align-items: center; gap: .4rem; flex-wrap: wrap; }
+  .end { display: inline-grid; place-items: center; width: 14px; height: 14px; border-radius: 50%; vertical-align: -2px; margin-left: .35rem; flex: none; }
+  .end.farm { background: var(--ink2); }
+  .end.lost { border: 1.25px dashed var(--muted); }
+  .end.lost::after { content: "?"; font: 10px/1 var(--body-font), system-ui; color: var(--muted); }
+  .trail-end { display: flex; align-items: center; margin: .2rem 0 .1rem; font: 12px/1.2 var(--body-font), system-ui; }
+  .trail-end .end { margin-left: 0; width: 11px; height: 11px; }
+  .trail-end .end.lost::after { font-size: 8px; }
+  .end-note { color: var(--muted); font-size: 12px; margin-left: .3rem; }
+  .end-note.farm { color: var(--ink2); }
+</style>
+</head>
+<body>
+
+<h1>Shared suppliers</h1>
+<p class="intro">Each restaurant, linked to the suppliers it buys from. A supplier that more than one restaurant buys from is linked to all of them, <b>in blue</b>. Point at a restaurant to see only its suppliers.</p>
+<p class="key"><span class="end farm"></span> grown or caught here: the start of the trail &nbsp;&nbsp;&nbsp; <span class="end lost"></span> as far as we could trace it</p>
+<div class="wrap"><div class="net" id="net"></div></div>
+
+<script>
+  // ============ THE DATA (copied from the four restaurant maps) ============
+  // Restaurants are listed so that ones sharing a supplier sit next to each other.
+  const restaurants = [
+    { name: 'Angelo’s', dish: 'Meatballs & French Fries' },
+    { name: 'La Gran Parada', dish: 'Arroz con Guandules' },
+    { name: 'Chanman', dish: 'Beef Delicate Soup (Salaw Machu Kroeung)' },
+    { name: 'Frank & Laurie’s', dish: 'Marinated Tomato Salad' },
+  ];
+  // Each supplier: who buys what from it, and from: where it gets it (further back along the chain)
+  const suppliers = [
+    { name: 'Stanislaus Tomatoes', place: 'Modesto, CA', end: 'farm', buys: { 'Angelo’s': ['Tomatoes'] } },
+    { name: 'Duva', place: 'Worcester, MA', buys: { 'Angelo’s': ['Bread dough'] }, from: [
+      { name: 'Fantini Bakery', place: 'Haverhill, MA', from: [
+        { name: 'ADM / Maron Services flour', place: 'wheat from somewhere in the Midwest' } ] } ] },
+    { name: 'Quality Beef', place: 'West Warwick, RI', buys: { 'Angelo’s': ['Hamburger'] } },
+    { name: 'Del Toro', place: 'Providence, RI', buys: { 'Angelo’s': ['Parsley', 'Basil', 'Potatoes'] } },
+    { name: 'Quality Food Co', place: 'Warwick, RI', buys: { 'Angelo’s': ['Oil'] } },
+    { name: 'Graziano’s', place: 'Providence, RI', buys: { 'Angelo’s': ['Parmesan'] }, from: [
+      { name: 'Parmigiano-Reggiano region', place: 'Italy' } ] },
+    { name: 'Sysco', place: 'Plympton, MA', buys: { 'Angelo’s': ['Salt', 'Granulated garlic'] } },
+    { name: 'Restaurant Depot', place: 'Cranston, RI', buys: {
+      'Angelo’s': ['Breadcrumbs', 'Egg', 'Black pepper', 'Fresh garlic', 'Onions', 'Dried oregano'],
+      'La Gran Parada': ['Sofrito (garlic, onion, celery)', 'Tomato paste', 'Oil'] } },
+    { name: 'America’s Fresh Produce', place: 'Providence, RI', buys: { 'La Gran Parada': ['Vegetables', 'Sofrito (garlic, onion, celery)'] } },
+    { name: 'Yell-O-Glow', place: 'Everett, MA', buys: { 'La Gran Parada': ['Rice'] } },
+    { name: 'Génere Foods', place: 'Providence, RI', buys: { 'La Gran Parada': ['Rice'] } },
+    { name: 'Delta Food Imports', place: 'Holliston, MA', buys: { 'La Gran Parada': ['Guandules (pigeon peas)'] }, from: [
+      { name: 'Andrés Ospina', place: '' } ] },
+    { name: 'Warwick Poultry', place: 'Providence, RI', buys: { 'Chanman': ['Chicken'] } },
+    { name: 'Rhode Island Beef & Veal', place: 'Johnston, RI', buys: { 'Chanman': ['Beef'] } },
+    { name: 'Sunny Market', place: 'Providence, RI', buys: { 'Chanman': ['Lemongrass', 'Garlic', 'Hard ginger (galangal)', 'Eggplant', 'Celery', 'Salt', 'MSG', 'Sugar', 'Anchovy fish paste', 'Rice'] }, from: [
+      { name: 'Purveyors in New York City’s Chinatown', place: 'reported by the Providence Journal, 2002' } ] },
+    { name: 'La Calcinara', place: 'Candia, Ancona, Italy', end: 'farm', buys: { 'Frank & Laurie’s': ['Olive oil'] } },
+    { name: 'Chefs’ Warehouse', place: 'New Bedford, MA', buys: { 'Frank & Laurie’s': ['Chili flakes'] }, from: [
+      { name: 'Chili peppers', place: 'grown somewhere in China or India' } ] },
+    { name: 'Foggy Notion Farm', place: 'Johnston, RI', end: 'farm', buys: { 'Frank & Laurie’s': ['Tomatoes', 'Herbs (vary week to week)'] } },
+    { name: 'Moonrose Farm', place: 'Rehoboth, MA', end: 'farm', buys: { 'Frank & Laurie’s': ['Tomatoes'] } },
+    { name: 'Wishing Stone Farm', place: 'Little Compton, RI', end: 'farm', buys: { 'Frank & Laurie’s': ['Tomatoes', 'Garlic', 'Onion'] } },
+    { name: 'Dune Brothers', place: 'Providence, RI', buys: { 'Frank & Laurie’s': ['Green crabs'] }, from: [
+      { name: 'The Ellen Marie', place: 'fishermen in Narragansett Bay, RI', end: 'sea' } ] },
+    { name: 'Maine Garum', place: 'Waldoboro, ME', buys: { 'Frank & Laurie’s': ['Garum fish sauce'] }, from: [
+      { name: 'Shell and Claw', place: 'Brave Boat Harbor, ME', end: 'sea' } ] },
+  ];
+
+  // ============ DRAWING IT ============
+  const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+  // The end of a trail (a node with nothing further back): a farm or the sea, or as far as we could trace it
+  const endMark = (u) => u.from ? '' : u.end
+    ? `<span class="trail-end"><span class="end farm"></span><span class="end-note farm">${u.end === 'sea' ? 'caught here' : 'grown here'}</span></span>`
+    : `<span class="trail-end"><span class="end lost"></span><span class="end-note">trail ends</span></span>`;
+  const net = document.getElementById('net');
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  net.appendChild(svg);
+
+  const links = [];   // [supplier or source, where it gets it from]
+  // The middle column: every supplier once, in order
+  const col = net.appendChild(Object.assign(document.createElement('div'), { className: 'col-suppliers' }));
+  suppliers.forEach((s) => {
+    const who = Object.keys(s.buys), shared = who.length > 1;
+    s.el = col.appendChild(Object.assign(document.createElement('div'), { className: 'node supplier' + (shared ? ' shared' : '') }));
+    s.el.innerHTML = `<div class="name">${esc(s.name)}${endMark(s)}</div><div class="place">${esc(s.place)}</div>` +
+      who.map((r) => `<div class="items">${shared ? `<i>${esc(r)}:</i> ` : ''}${s.buys[r].map(esc).join(', ')}</div>`).join('');
+    // Where it gets things from, one step further right for each step back along the chain
+    const back = (parent, list, depth) => (list || []).forEach((u) => {
+      u.el = net.appendChild(Object.assign(document.createElement('div'), { className: 'node source' }));
+      u.el.innerHTML = `<div class="name">${esc(u.name)}${endMark(u)}</div>${u.place ? `<div class="place">${esc(u.place)}</div>` : ''}`;
+      u.el.style.left = `${46 + (depth - 1) * 18}rem`;
+      links.push([parent, u]);
+      back(u, u.from, depth + 1);
+    });
+    back(s, s.from, 1);
+  });
+  restaurants.forEach((r) => {
+    r.el = net.appendChild(Object.assign(document.createElement('div'), { className: 'node restaurant' }));
+    r.el.innerHTML = `<div class="name">${esc(r.name)}</div><div class="dish">${esc(r.dish)}</div>`;
+    r.suppliers = suppliers.filter((s) => s.buys[r.name]);
+  });
+
+  // Places everything and draws the lines (again whenever the page changes size)
+  function draw() {
+    const box = net.getBoundingClientRect();
+    const mid = (el) => { const b = el.getBoundingClientRect(); return b.top + b.height / 2 - box.top; };
+    const nameMid = (el) => { const b = el.querySelector('.name').getBoundingClientRect(); return b.top + b.height / 2 - box.top; };
+    const right = (el) => el.getBoundingClientRect().right - box.left, left = (el) => el.getBoundingClientRect().left - box.left;
+    // A restaurant sits level with the middle of the suppliers that are only its own
+    restaurants.forEach((r) => {
+      const own = r.suppliers.filter((s) => Object.keys(s.buys).length === 1);
+      const ys = (own.length ? own : r.suppliers).map((s) => mid(s.el));
+      r.el.style.top = `${(Math.min(...ys) + Math.max(...ys)) / 2}px`;
+    });
+    links.forEach(([p, u]) => { u.el.style.top = `${nameMid(p.el)}px`; });   // level with what it supplies
+    // The lines: a soft S-curve from each restaurant to each of its suppliers, and on to where they get it from
+    const curve = (x0, y0, x1, y1) => { const m = (x0 + x1) / 2; return `M${x0} ${y0} C${m} ${y0} ${m} ${y1} ${x1} ${y1}`; };
+    let paths = '';
+    restaurants.forEach((r, ri) => {
+      const x0 = right(r.el) + 12, y0 = nameMid(r.el);
+      r.suppliers.forEach((s) => {
+        const shared = Object.keys(s.buys).length > 1;
+        paths += `<path data-r="${ri}" class="${shared ? 'shared' : ''}" d="${curve(x0, y0, left(s.el) - 12, nameMid(s.el))}"/>`;
+      });
+    });
+    links.forEach(([p, u]) => {
+      paths += `<path d="M${right(p.el) + 12} ${nameMid(p.el)} H${left(u.el) - 12}"/>`;
+    });
+    svg.innerHTML = paths;
+  }
+  draw();
+  addEventListener('resize', draw);
+  document.fonts.ready.then(draw);
+
+  // Pointing at a restaurant: only its suppliers and lines stay strong
+  restaurants.forEach((r, ri) => {
+    r.el.addEventListener('mouseenter', () => {
+      net.classList.add('picking');
+      r.suppliers.forEach((s) => s.el.classList.add('on'));
+      svg.querySelectorAll(`path[data-r="${ri}"]`).forEach((p) => p.classList.add('on'));
+    });
+    r.el.addEventListener('mouseleave', () => {
+      net.classList.remove('picking');
+      suppliers.forEach((s) => s.el.classList.remove('on'));
+      svg.querySelectorAll('path.on').forEach((p) => p.classList.remove('on'));
+    });
+  });
+</script>
+</body>
+</html>
