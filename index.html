@@ -21,8 +21,8 @@
        Each role gets a font and a size; most roles point at one of the three base fonts, so changing a base
        font changes every role that uses it. clamp(min, preferred, max) sizes grow with the window. */
     --body-font: "HelveticaLight", "Helvetica Neue", Helvetica, Arial;   /* was "LightSans" (Limkin) */
-    --title-font: "TitleSans";   /* was "TitleFlare" */
-    --subtitle-font: "TitleSans";
+    --title-font: "HelveticaTitle", "Helvetica Neue", Helvetica, Arial;   /* was "TitleSans" */
+    --subtitle-font: "HelveticaTitle", "Helvetica Neue", Helvetica, Arial;   /* was "TitleSans" */
 
     /* Everyday text: panel paragraphs, the text beside the portrait, anything without its own style */
     --body-size: 18px;
@@ -78,6 +78,7 @@
     font-display: swap;
   }
   @font-face { font-family: "HelveticaLight"; src: local("HelveticaNeue-Light"), local("Helvetica Neue Light"); font-display: swap; }   /* Helvetica Neue Light, from the computer itself */
+  @font-face { font-family: "HelveticaTitle"; src: local("HelveticaNeue-Bold"), local("Helvetica Neue Bold"), local("Helvetica-Bold"), local("Arial-BoldMT"), local("Arial Bold"); font-weight: 100 900; font-display: swap; }   /* titles: Helvetica Neue Bold, from the computer itself */
   * { box-sizing: border-box; }
   html { background: var(--bg); }
   /* A faint paper grain over the whole page: one sheet on top of everything (see-through, and clicks pass through

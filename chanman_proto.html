@@ -18,8 +18,8 @@
     --pad: clamp(24px, 5vw, 72px);
 
     --body-font: "HelveticaLight", "Helvetica Neue", Helvetica, Arial;   /* was "LightSans" (Limkin) */
-    --title-font: "TitleSans";   /* was "TitleFlare" */
-    --subtitle-font: "TitleSans";
+    --title-font: "HelveticaTitle", "Helvetica Neue", Helvetica, Arial;   /* was "TitleSans" */
+    --subtitle-font: "HelveticaTitle", "Helvetica Neue", Helvetica, Arial;   /* was "TitleSans" */
     --body-size: 18px;
     --body-leading: 1.6;
     --heading-size: clamp(1.6rem, 3vw, 2.6rem);
@@ -28,6 +28,7 @@
   @font-face { font-family: "TitleSans"; src: url("font_cap/titlesans.otf") format("opentype"); font-display: swap; }
   @font-face { font-family: "LightSans"; src: url("font_cap/TMT-Limkin-LightSans.otf") format("opentype"); font-display: swap; }
   @font-face { font-family: "HelveticaLight"; src: local("HelveticaNeue-Light"), local("Helvetica Neue Light"); font-display: swap; }   /* Helvetica Neue Light, from the computer itself */
+  @font-face { font-family: "HelveticaTitle"; src: local("HelveticaNeue-Bold"), local("Helvetica Neue Bold"), local("Helvetica-Bold"), local("Arial-BoldMT"), local("Arial Bold"); font-weight: 100 900; font-display: swap; }   /* titles: Helvetica Neue Bold, from the computer itself */
 
   * { box-sizing: border-box; }
   html { background: var(--p1); }
