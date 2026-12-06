@@ -867,7 +867,7 @@
     const step = StorySteps(tl, rests);   // scroll progress scrubs each beat's transitions (story_steps.js)
 
     // Scroll length: how much scrolling each step takes (lower = quicker). scrub: how long the map takes to catch up.
-    const scrollLength = 100 + tl.duration() * 30;   // in vh
+    const scrollLength = 100 + rests.length * STORY_SCROLL_VH_PER_BEAT;   // in vh
     document.querySelector('.scroller').style.height = embedded ? '100vh' : `${scrollLength}vh`;
     layout(); render();
     if (embedded) {

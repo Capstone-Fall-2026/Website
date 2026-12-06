@@ -450,6 +450,17 @@
         <p>We could have found more information if we had the money to do so. In a time when we want to know what we’re eating, large distributors are able to hide their sources from the public.</p>
         <p>These takeaways are important. The numbers are important. But the honest truth is that this is a story about people. The restaurants we went to are working unbelievably hard to stick to their values within an economy and market. Those values are so incredibly different, from ingredients and sourcing being the absolute priority to a willingness to buy any ingredients at a decent price if it means making culturally resonant and truly authentic goods.</p>
       </div>
+      <section class="article closing-bubble image-credits">
+        <h2>Image credits</h2>
+        <p>Stanislaus Tomatoes: <a href="https://stanislaus.com/about/" target="_blank" rel="noopener noreferrer">https://stanislaus.com/about/</a></p>
+        <p>Angelo’s archival: <a href="https://www.angelosri.com/our-story" target="_blank" rel="noopener noreferrer">https://www.angelosri.com/our-story</a></p>
+        <p>La Gran Parada archival: <a href="https://www.lagranparada.com/copy-of-menu-2" target="_blank" rel="noopener noreferrer">https://www.lagranparada.com/copy-of-menu-2</a></p>
+        <p>Foggy Notion Farm: <a href="https://www.foggynotionfarm.org/the-farmers" target="_blank" rel="noopener noreferrer">https://www.foggynotionfarm.org/the-farmers</a></p>
+        <p>La Calcinara: <a href="https://www.lacalcinara.it/olio/" target="_blank" rel="noopener noreferrer">https://www.lacalcinara.it/olio/</a></p>
+        <p>Moonrose Farm: <a href="https://www.moonrosefarm.com/about-us" target="_blank" rel="noopener noreferrer">https://www.moonrosefarm.com/about-us</a></p>
+        <p>Wishing Stone: TK</p>
+        <p>The Ellen Marie: TK</p>
+      </section>
       <div class="spacer"></div>
     </div>
   </article>
@@ -461,6 +472,7 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/lenis@1.1.13/dist/lenis.min.js"></script>
+<script src="story_steps.js"></script>
 <script>
   gsap.registerPlugin(ScrollTrigger);
   // Always open at the top, on the question, so the opening lines are seen drawing in (rather than the
@@ -547,7 +559,15 @@
     const m = { box, frame, panel: box.closest('.panel'), progress: 0, shown: false, y: null };
     m.send = () => frame.contentWindow && frame.contentWindow.postMessage({ mapProgress: m.progress }, '*');
     addEventListener('message', (e) => {
-      if (e.source === frame.contentWindow && e.data && e.data.mapReady) m.send();   // loaded: catch it up
+      if (e.source !== frame.contentWindow || !e.data || !e.data.mapReady) return;
+      if (typeof e.data.length === 'number' && Number.isFinite(e.data.length)) {
+        const height = `${e.data.length}vh`;
+        if (box.style.height !== height) {
+          box.style.height = height;
+          ScrollTrigger.refresh();
+        }
+      }
+      m.send();   // loaded: catch it up
     });
     return m;
   });
@@ -592,13 +612,13 @@
   const lines = { p: reduceMotion ? 1 : 0 };   // how far the opening map's lines have drawn in, 0 to 1
   openingMap.show(lines.p);
   const LINES = 1.5, OPEN = LINES + 0.5;   // the lines take LINES to draw in; the question lifts away at OPEN, after a pause
-  const MAP_LENGTH = 12;   // how long the map's story lasts, compared with the panel steps below (each about 1)
+  const MAP_LENGTH = 10;   // Angelo's ten beats each take one timeline second
 
   const tl = gsap.timeline({
     defaults: { ease: 'none' },
     scrollTrigger: {
       // Scroll length: about 65% of a screen per step, worked out once the whole sequence is built
-      trigger: '.stage', start: 'top top', end: () => `+=${tl.duration() * 65}%`,
+      trigger: '.stage', start: 'top top', end: () => `+=${tl.duration() * STORY_SCROLL_VH_PER_BEAT}%`,
       pin: true, scrub: 1, invalidateOnRefresh: true,
       onUpdate: sync, onRefresh: sync   // tabs appear once the intro finishes
     }
