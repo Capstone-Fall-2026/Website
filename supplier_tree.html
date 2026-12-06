@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Every restaurant and its suppliers</title>
+<style>
+  /* Same colours and fonts as the restaurant maps */
+  :root {
+    --p1: #fefbf3;
+    --ink: #14191c;
+    --ink2: #2626ee;
+    --muted: rgba(20, 25, 28, .55);
+    --rule: rgba(20, 25, 28, .25);
+    --pad: clamp(24px, 5vw, 72px);
+    --body-font: "HelveticaLight", "Helvetica Neue", Helvetica, Arial;
+    --title-font: "TitleSans";
+    --gap: 2.25rem;   /* the length of each branch */
+  }
+  @font-face { font-family: "TitleSans"; src: url("font_cap/titlesans.otf") format("opentype"); font-display: swap; }
+  @font-face { font-family: "HelveticaLight"; src: local("HelveticaNeue-Light"), local("Helvetica Neue Light"); font-display: swap; }
+
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: var(--pad); color: var(--ink);
+    background: var(--p1) url("images_cap/paper_grain.svg");
+    font: 16px/1.35 var(--body-font), system-ui, sans-serif;
+  }
+  h1 { margin: 0 0 .4rem; font: clamp(1.6rem, 3vw, 2.6rem)/1.1 var(--title-font), system-ui; color: var(--ink2); }
+  .intro { margin: 0 0 3rem; color: var(--muted); max-width: 40rem; }
+  .tree { overflow-x: auto; padding-bottom: 1rem; }
+
+  /* ---------- The tree: each item, then its branches to the right ---------- */
+  .tree ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; justify-content: center; position: relative; }
+  .tree li { display: flex; align-items: center; position: relative; padding: .45rem 0 .45rem var(--gap); }
+  .tree > ul > li { padding-left: 0; margin-bottom: 3.5rem; }   /* the restaurants: no branch in front, space between them */
+  .tree > ul > li::before, .tree > ul > li::after { display: none; }
+  /* Each branch: a short line in from the left, joined to the others by an upright line */
+  .tree li::before { content: ""; position: absolute; left: 0; top: 50%; width: var(--gap); border-top: 1px solid var(--rule); }
+  .tree li::after { content: ""; position: absolute; left: 0; top: 0; bottom: 0; border-left: 1px solid var(--rule); }
+  .tree li:first-child::after { top: 50%; }
+  .tree li:last-child::after { bottom: 50%; }
+  .tree li:only-child::after { display: none; }
+  /* The line from an item out to its branches */
+  .node + ul { margin-left: 1rem; }
+  .node + ul::before { content: ""; position: absolute; left: -1rem; top: 50%; width: 1rem; border-top: 1px solid var(--rule); }
+
+  .node { flex: none; width: 15rem; }
+  .restaurant .node { width: 13rem; }
+  .name { font: 15px/1.2 var(--title-font), system-ui; }
+  .restaurant > .node .name { font-size: 26px; color: var(--ink2); }
+  .dish { margin-top: .3rem; font-size: 15px; }
+  .place { color: var(--muted); font-size: 13px; }
+  .items { color: var(--ink2); font-size: 14px; margin-top: .15rem; }
+  .shared { color: var(--muted); font-size: 12px; font-style: italic; margin-top: .15rem; }
+  .source .name { font-family: var(--body-font), system-ui; }   /* further back along the chain: lighter */
+  /* The end of each trail: a farm or the sea (where the food starts), or as far as we could get */
+  .key { margin: -2rem 0 3rem; font-size: 14px; display: flex; align-items: center; gap: .4rem; flex-wrap: wrap; }
+  .end { display: inline-grid; place-items: center; width: 14px; height: 14px; border-radius: 50%; vertical-align: -2px; margin-left: .35rem; flex: none; }
+  .end.farm { background: var(--ink2); }
+  .end.lost { border: 1.25px dashed var(--muted); }
+  .end.lost::after { content: "?"; font: 10px/1 var(--body-font), system-ui; color: var(--muted); }
+  .trail-end { display: flex; align-items: center; margin: .2rem 0 .1rem; font: 12px/1.2 var(--body-font), system-ui; }
+  .trail-end .end { margin-left: 0; width: 11px; height: 11px; }
+  .trail-end .end.lost::after { font-size: 8px; }
+  .end-note { color: var(--muted); font-size: 12px; margin-left: .3rem; }
+  .end-note.farm { color: var(--ink2); }
+</style>
+</head>
+<body>
+
+<h1>Where the food comes from</h1>
+<p class="intro">Every restaurant, the suppliers it buys from (with what it buys), and, where we could trace it, where those suppliers get it from.</p>
+<p class="key"><span class="end farm"></span> grown or caught here: the start of the trail &nbsp;&nbsp;&nbsp; <span class="end lost"></span> as far as we could trace it</p>
+<div class="tree" id="tree"></div>
+
+<script>
+  // ============ THE DATA (copied from the four restaurant maps) ============
+  // Each supplier: name, place, items (what the restaurant buys from it), and from: where the supplier gets it
+  const restaurants = [
+    { name: 'Angelo’s', dish: 'Meatballs & French Fries', suppliers: [
+      { name: 'Stanislaus Tomatoes', place: 'Modesto, CA', end: 'farm', items: ['Tomatoes'] },
+      { name: 'Duva', place: 'Worcester, MA', items: ['Bread dough'], from: [
+        { name: 'Fantini Bakery', place: 'Haverhill, MA', from: [
+          { name: 'ADM / Maron Services flour', place: 'wheat from somewhere in the Midwest' } ] } ] },
+      { name: 'Quality Beef', place: 'West Warwick, RI', items: ['Hamburger'] },
+      { name: 'Del Toro', place: 'Providence, RI', items: ['Parsley', 'Basil', 'Potatoes'] },
+      { name: 'Quality Food Co', place: 'Warwick, RI', items: ['Oil'] },
+      { name: 'Graziano’s', place: 'Providence, RI', items: ['Parmesan'], from: [
+        { name: 'Parmigiano-Reggiano region', place: 'Italy' } ] },
+      { name: 'Sysco', place: 'Plympton, MA', items: ['Salt', 'Granulated garlic'] },
+      { name: 'Restaurant Depot', place: 'Cranston, RI', items: ['Breadcrumbs', 'Egg', 'Black pepper', 'Fresh garlic', 'Onions', 'Dried oregano'] },
+    ] },
+    { name: 'Chanman', dish: 'Beef Delicate Soup (Salaw Machu Kroeung)', suppliers: [
+      { name: 'Warwick Poultry', place: 'Providence, RI', items: ['Chicken'] },
+      { name: 'Rhode Island Beef & Veal', place: 'Johnston, RI', items: ['Beef'] },
+      { name: 'Sunny Market', place: 'Providence, RI', items: ['Lemongrass', 'Garlic', 'Hard ginger (galangal)', 'Eggplant', 'Celery', 'Salt', 'MSG', 'Sugar', 'Anchovy fish paste', 'Rice'], from: [
+        { name: 'Purveyors in New York City’s Chinatown', place: 'reported by the Providence Journal, 2002' } ] },
+    ] },
+    { name: 'La Gran Parada', dish: 'Arroz con Guandules', suppliers: [
+      { name: 'America’s Fresh Produce', place: 'Providence, RI', items: ['Vegetables', 'Sofrito (garlic, onion, celery)'] },
+      { name: 'Yell-O-Glow', place: 'Everett, MA', items: ['Rice'] },
+      { name: 'Génere Foods', place: 'Providence, RI', items: ['Rice'] },
+      { name: 'Delta Food Imports', place: 'Holliston, MA', items: ['Guandules (pigeon peas)'], from: [
+        { name: 'Andrés Ospina', place: '' } ] },
+      { name: 'Restaurant Depot', place: 'Cranston, RI', items: ['Sofrito (garlic, onion, celery)', 'Tomato paste', 'Oil'] },
+    ] },
+    { name: 'Frank & Laurie’s', dish: 'Marinated Tomato Salad', suppliers: [
+      { name: 'La Calcinara', place: 'Candia, Ancona, Italy', end: 'farm', items: ['Olive oil'] },
+      { name: 'Chefs’ Warehouse', place: 'New Bedford, MA', items: ['Chili flakes'], from: [
+        { name: 'Chili peppers', place: 'grown somewhere in China or India' } ] },
+      { name: 'Foggy Notion Farm', place: 'Johnston, RI', end: 'farm', items: ['Tomatoes', 'Herbs (vary week to week)'] },
+      { name: 'Moonrose Farm', place: 'Rehoboth, MA', end: 'farm', items: ['Tomatoes'] },
+      { name: 'Wishing Stone Farm', place: 'Little Compton, RI', end: 'farm', items: ['Tomatoes', 'Garlic', 'Onion'] },
+      { name: 'Dune Brothers', place: 'Providence, RI', items: ['Green crabs'], from: [
+        { name: 'The Ellen Marie', place: 'fishermen in Narragansett Bay, RI', end: 'sea' } ] },
+      { name: 'Maine Garum', place: 'Waldoboro, ME', items: ['Garum fish sauce'], from: [
+        { name: 'Shell and Claw', place: 'Brave Boat Harbor, ME', end: 'sea' } ] },
+    ] },
+  ];
+
+  // ============ DRAWING IT ============
+  const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+  // The end of a trail (a node with nothing further back): a farm or the sea, or as far as we could trace it
+  const endMark = (u) => u.from ? '' : u.end
+    ? `<span class="trail-end"><span class="end farm"></span><span class="end-note farm">${u.end === 'sea' ? 'caught here' : 'grown here'}</span></span>`
+    : `<span class="trail-end"><span class="end lost"></span><span class="end-note">trail ends</span></span>`;
+  // Suppliers that more than one restaurant buys from get a note saying who else does
+  const buyers = {};
+  restaurants.forEach((r) => r.suppliers.forEach((s) => (buyers[s.name] = buyers[s.name] || []).push(r.name)));
+
+  const sources = (list) => !list ? '' : `<ul>${list.map((u) => `<li class="source"><div class="node">
+      <div class="name">${esc(u.name)}${endMark(u)}</div>${u.place ? `<div class="place">${esc(u.place)}</div>` : ''}
+    </div>${sources(u.from)}</li>`).join('')}</ul>`;
+
+  document.getElementById('tree').innerHTML = `<ul>${restaurants.map((r) => `<li class="restaurant">
+    <div class="node"><div class="name">${esc(r.name)}</div><div class="dish">${esc(r.dish)}</div></div>
+    <ul>${r.suppliers.map((s) => {
+      const others = buyers[s.name].filter((n) => n !== r.name);
+      return `<li><div class="node">
+          <div class="name">${esc(s.name)}${endMark(s)}</div><div class="place">${esc(s.place)}</div>
+          <div class="items">${s.items.map(esc).join(', ')}</div>
+          ${others.length ? `<div class="shared">also supplies ${others.map(esc).join(', ')}</div>` : ''}
+        </div>${sources(s.from)}</li>`;
+    }).join('')}</ul></li>`).join('')}</ul>`;
+</script>
+</body>
+</html>

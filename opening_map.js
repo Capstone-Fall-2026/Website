@@ -41,7 +41,7 @@
 
   // ============ LOOK ============
   const ink = '#14191c';
-  const blue = '#2626ee', page = '#fffaee';   // the supplier lines and dots; the page colour inside the open dots
+  const blue = '#2626ee', page = '#fefbf3';   // the supplier lines and dots; the page colour inside the open dots
   const outline = { coast: { opacity: 0.4 }, borders: { opacity: 0.22 } };   // map lines, faint
   const lineWidth = 2, dotRadius = 4.5;   // the dots are open, the same as the ones the arrows start from on the other maps
   const lineOpacity = outline.coast.opacity;   // the supplier lines are as faint as the coastline behind them
