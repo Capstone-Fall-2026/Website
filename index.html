@@ -114,9 +114,9 @@
   .article.closing-bubble strong { font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; font-weight: bold; }   /* "The methodology:" and "The findings:" in Helvetica Bold */
   .article.closing-bubble .key-point { color: var(--ink2); font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; font-weight: 400; }   /* the key points: blue, in Helvetica Neue Regular (a step heavier than the Light around them) */
   .article.closing-bubble .key-point.closing-line { color: var(--ink2); }   /* the very last sentence stays blue */
-  /* The thanks under Our Experience: a photo, then one sentence in Helvetica Neue Medium */
+  /* The thanks under Our Experience: a photo, then one sentence in Helvetica Neue Regular */
   .article.thanks { padding-top: 6vh; text-align: center; }
-  .article.thanks p { font-family: "HelveticaMedium", "Helvetica Neue", Helvetica, Arial, sans-serif; font-weight: 500; max-width: 40rem; margin: 0 auto; }
+  .article.thanks p { font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; font-weight: 400; max-width: 40rem; margin: 0 auto; }
   .article .photo {
     display: block; width: min(100%, 600px);   /* every photo in the written stories: 600px wide (narrower only on a small screen) */
     height: auto; margin: 2rem auto; border-radius: var(--photo-radius);
@@ -127,9 +127,9 @@
   .article .photo.fade.in { opacity: 1; }
   .article .photo.wide { width: min(100%, 600px); }   /* same size as the others for now; make this bigger to set these apart */
   /* At the end of each restaurant's story: where to go next */
-  .next-up { position: relative; margin: 10vh auto 0; text-align: center; color: var(--ink); font: clamp(1.2rem, 1.9vw, 1.75rem)/1.4 "HelveticaMedium", "Helvetica Neue", Helvetica, Arial, system-ui; font-weight: 500; }   /* Helvetica Neue Medium */
+  .next-up { position: relative; margin: 10vh auto 0; text-align: center; color: var(--ink); font: clamp(1.2rem, 1.9vw, 1.75rem)/1.4 "Helvetica Neue", Helvetica, Arial, system-ui; font-weight: 400; }   /* Helvetica Neue Regular */
   .next-up p { margin: 0; }
-  .next-up p + p { margin-top: 1.4em; }   /* one blank line between the two sentences */
+  .next-up p + p { margin-top: .6em; }   /* a small gap between the two sentences (was 1.4em) */
   /* Before a wipe: fills the panel's last screen, so it's in the middle of the screen when the next panel starts to
      slide in. (-20vh runs it over the panel's bottom padding; it takes the place of the spacer after it.) */
   .next-up:has(+ .spacer) { height: 100vh; margin: 0 0 -20vh; display: flex; flex-direction: column; justify-content: center; }
@@ -724,11 +724,9 @@
     const mapInTime = tl.labels.mapIn;
     const mapInScroll = tl.scrollTrigger.start +
       (tl.scrollTrigger.end - tl.scrollTrigger.start) * (mapInTime / tl.duration());
-    const mapStarted = window.scrollY >= mapInScroll && tl.time() >= mapInTime;
-    if (mapStarted) {
-      ready = true;
-      tabsEl.classList.add('ready');
-    }
+    const mapStarted = window.scrollY >= mapInScroll;   // from the scroll position alone, so it can never get stuck
+    if (mapStarted) ready = true;
+    tabsEl.classList.toggle('ready', mapStarted);   // the tabs leave again when you scroll back up above Angelo's map
     jumps.forEach((b) => b.classList.toggle("ready", mapStarted));
   };
 
@@ -767,6 +765,10 @@
     },
     onUpdate: () => sync()   // the tabs come in with Angelo's map
   });
+  // Also check on every scroll and after every re-measure, so the tabs are right even past the intro
+  // (the timeline above stops updating once you're below it)
+  lenis.on('scroll', sync);
+  ScrollTrigger.addEventListener('refresh', sync);
 
   tl
     // First the opening map's lines all draw in together as you scroll, while the question stays put
